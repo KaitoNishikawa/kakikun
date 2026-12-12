@@ -1171,10 +1171,10 @@ MP.App = class App {
     try {
       if (sharePromise) await sharePromise;
       const r = await MP.recordRange(this.adapter, t0, t1, () => {
-        // The red line on the timeline travels from the start handle to the end handle. It stays hidden
-        // during the unrecorded lead-in before the start handle (playback starts early to warm up).
+        // The red line on the timeline follows playback, including the unrecorded lead-in before the start
+        // handle (playback starts early to warm up), so it's clear where the video is.
         const v = this.adapter.getVideo();
-        if (this.recording && tl && v) tl.setPlayhead(v.currentTime >= t0 ? v.currentTime : null);
+        if (this.recording && tl && v) tl.setPlayhead(v.currentTime);
       }, mode);
       if (tl) { tl.locked = false; tl.setPlayhead(null); }
       const buffer = await MP.decodeAudio(r.bytes);
