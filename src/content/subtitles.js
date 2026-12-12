@@ -27,6 +27,10 @@ const MP_NO_SPACE_LANGS = new Set(['ja', 'zh', 'yue', 'th', 'lo', 'my', 'km']);
 // Set by parseAny for the duration of one parse: the track's language is written without spaces.
 let mpNoSpaces = false;
 
+// Set by parseAny for the duration of one parse: what separates a subtitle's lines in its text. Japanese and
+// Chinese use a full-width space, as between subtitles (ui.js `_cueJoiner`); other languages a normal one.
+let mpLineGap = ' ';
+
 /**
  * Tidy a subtitle line: drop zero-width characters and collapse whitespace. Invisible direction marks are
  * dropped too (Netflix sprinkles them into Japanese subtitles), except when `keepBidi` is set: right-to-left
@@ -128,7 +132,7 @@ MP.subs.parseTtml = function parseTtml(xmlText) {
     if (Number.isNaN(start)) continue;
     const lines = [''];
     collect(p, lines);
-    const cue = mpMakeCue(start, end, lines);
+    const cue = mpMakeCue(start, end, lines, mpLineGap);
     if (cue) cues.push(cue);
   }
   return mpFinish(cues);
@@ -256,7 +260,9 @@ MP.subs.parseYtSrv3 = function parseYtSrv3(text, isAuto) {
 MP.subs.parseAny = function parseAny(text, { isAuto = false, lang = '' } = {}) {
   const t = text.trimStart();
   mpKeepBidi = MP.subs.isRtl(lang);
-  mpNoSpaces = MP_NO_SPACE_LANGS.has(String(lang || '').toLowerCase().split('-')[0]);
+  const primary = String(lang || '').toLowerCase().split('-')[0];
+  mpNoSpaces = MP_NO_SPACE_LANGS.has(primary);
+  mpLineGap = primary === 'ja' || primary === 'zh' ? '　' : ' ';
   try {
     if (t.startsWith('{')) return MP.subs.parseYtJson3(t, isAuto);
     if (t.startsWith('WEBVTT')) return MP.subs.parseVtt(t);
@@ -268,6 +274,7 @@ MP.subs.parseAny = function parseAny(text, { isAuto = false, lang = '' } = {}) {
   } finally {
     mpKeepBidi = false;
     mpNoSpaces = false;
+    mpLineGap = ' ';
   }
 };
 
