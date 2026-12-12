@@ -1,5 +1,5 @@
 /* Anki side: detect notes Yomitan just added, and update their sentence/audio fields. */
-/* global MP */
+/* global MP, manapuaSetupError */
 'use strict';
 
 MP.anki = {};
@@ -71,6 +71,8 @@ MP.anki.missingFields = function missingFields(info, settings) {
  * would replace a sentence or Manapua clip that's already on it.
  */
 MP.anki.checkExistingNote = function checkExistingNote(info, settings) {
+  const setupError = manapuaSetupError(settings);
+  if (setupError) return { error: setupError, warning: null };
   const missing = MP.anki.missingFields(info, settings);
   if (missing.length) {
     const list = missing.map((f) => `"${f}"`).join(' or ');
@@ -95,6 +97,8 @@ MP.anki.checkExistingNote = function checkExistingNote(info, settings) {
  * Throws a helpful error if the configured field names don't exist on the note type.
  */
 MP.anki.computeFields = function computeFields(info, settings, sentence, filename) {
+  const setupError = manapuaSetupError(settings);
+  if (setupError) throw new Error(setupError);
   const names = Object.keys(info.fields);
   for (const f of MP.anki.missingFields(info, settings)) {
     throw new Error(`Field "${f}" isn't on note type "${info.modelName}". Fields: ${names.join(', ')}. Fix it in Manapua's options.`);

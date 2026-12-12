@@ -2,7 +2,7 @@
  *   1. select the sentence (iOS-style handles) -> isolate it and make the card with Yomitan
  *   2. record and edit the audio
  *   3. preview the card fields and save */
-/* global MP, CSS, Highlight */
+/* global MP, CSS, Highlight, manapuaSetupError */
 'use strict';
 
 const MP_HOVER_TTL = 120000; // a Shift-hovered overlay line counts as "the word's line" for 2 minutes
@@ -85,7 +85,7 @@ MP.App = class App {
     MP.capture.getVideo = () => this.adapter.getVideo();
     this.watcher = new MP.anki.Watcher({
       getSettings: () => this.settings,
-      shouldPoll: () => !document.hidden && this.open && this.step === 'card',
+      shouldPoll: () => !document.hidden && this.open && this.step === 'card' && !manapuaSetupError(this.settings),
       onNewNote: (id) => this.onNewNote(id),
       onStatus: (ok, err) => this.setAnkiStatus(ok, err),
     });
@@ -1463,7 +1463,12 @@ MP.App = class App {
         el('li', {}, ['Hold your Yomitan scan key (', el('kbd', { text: 'Shift' }), ' by default) and hover the word you want to learn.']),
         el('li', {}, ['Click ', el('kbd', { text: '＋' }), ' in the Yomitan popup.']),
       ]));
-      if (this.ankiOk === false) {
+      const setupError = manapuaSetupError(this.settings);
+      if (setupError) {
+        // Without a deck and field names there's nothing to watch or write to.
+        parts.push(el('div', { className: 'mp-banner mp-banner-red', text: setupError }));
+        parts.push(this._btn('Open settings', 'white', () => MP.bg('open-options').catch(() => {})));
+      } else if (this.ankiOk === false) {
         parts.push(el('div', { className: 'mp-banner mp-banner-red', text: `Can't reach Anki. Is it open? (${this.ankiError})` }));
       } else {
         parts.push(el('div', { className: 'mp-waiting' }, [

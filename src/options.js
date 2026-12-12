@@ -1,6 +1,9 @@
 /* manapua options page. */
-/* global chrome, MANAPUA_DEFAULTS, manapuaLoadSettings, manapuaSaveSettings */
+/* global chrome, MANAPUA_DEFAULTS, MANAPUA_REQUIRED, manapuaLoadSettings, manapuaSaveSettings, manapuaSetupError */
 'use strict';
+
+/** The form's values as last loaded or saved (JSON of readForm()), to tell when there are unsaved edits. */
+let savedSnapshot = null;
 
 /** Fill the form from stored settings. */
 async function loadForm() {
@@ -11,6 +14,39 @@ async function loadForm() {
     if (typeof def === 'boolean') input.checked = !!s[key];
     else input.value = s[key];
   }
+  markSaved();
+}
+
+/** True if the form differs from what's stored. */
+function isDirty() {
+  return savedSnapshot !== null && JSON.stringify(readForm()) !== savedSnapshot;
+}
+
+/** Show or clear the "Unsaved changes" signal in the footer. */
+function updateDirty() {
+  const dirty = isDirty();
+  const saved = document.getElementById('saved');
+  document.querySelector('footer').classList.toggle('dirty', dirty);
+  if (dirty) {
+    clearTimeout(updateDirty.savedTimer);
+    saved.className = 'dirty';
+    saved.textContent = 'Unsaved changes';
+  } else if (saved.className === 'dirty') {
+    saved.className = '';
+    saved.textContent = '';
+  }
+}
+
+/** Record the current form as saved and clear the unsaved signal. */
+function markSaved() {
+  savedSnapshot = JSON.stringify(readForm());
+  updateDirty();
+}
+
+/** Save the form to storage. */
+async function saveForm() {
+  await manapuaSaveSettings(readForm());
+  markSaved();
 }
 
 /** Read the form into a settings object (numbers parsed, booleans from checkboxes). */
@@ -44,22 +80,25 @@ async function testConnection() {
   const out = document.getElementById('testOut');
   out.hidden = false;
   out.textContent = 'Testing… (Anki may ask you to allow Manapua)';
-  await manapuaSaveSettings(readForm());
+  await saveForm();
   const s = await manapuaLoadSettings();
   try {
     const version = await anki('version');
     const decks = await anki('deckNames');
     const lines = [`Connected to AnkiConnect v${version}.`];
-    lines.push(decks.includes(s.watchDeck) ? `Deck "${s.watchDeck}" found.` : `Deck "${s.watchDeck}" NOT found. Decks: ${decks.join(', ')}`);
-    const ids = await anki('findNotes', { query: `"deck:${s.watchDeck}"` });
-    if (ids.length) {
-      const [info] = await anki('notesInfo', { notes: [Math.max(...ids)] });
-      const names = Object.keys(info.fields);
-      lines.push(`Newest note type: "${info.modelName}", fields: ${names.join(', ')}`);
-      for (const f of [s.sentenceField, s.audioField]) {
-        lines.push(names.includes(f) ? `Field "${f}" OK.` : `Field "${f}" is NOT on that note type.`);
-      }
+    if (!s.watchDeck) lines.push(`"${MANAPUA_REQUIRED.watchDeck}" is empty. Your decks: ${decks.join(', ')}`);
+    else lines.push(decks.includes(s.watchDeck) ? `Deck "${s.watchDeck}" found.` : `Deck "${s.watchDeck}" NOT found. Decks: ${decks.join(', ')}`);
+    const ids = s.watchDeck ? await anki('findNotes', { query: `"deck:${s.watchDeck.replace(/"/g, '\\"')}"` }) : [];
+    const info = ids.length ? (await anki('notesInfo', { notes: [Math.max(...ids)] }))[0] : null;
+    const names = info ? Object.keys(info.fields) : null;
+    if (info) lines.push(`Newest note type: "${info.modelName}", fields: ${names.join(', ')}`);
+    for (const key of ['sentenceField', 'audioField']) {
+      const f = s[key];
+      if (!f) lines.push(`"${MANAPUA_REQUIRED[key]}" is empty.`);
+      else if (names) lines.push(names.includes(f) ? `Field "${f}" OK.` : `Field "${f}" is NOT on that note type.`);
     }
+    const setupError = manapuaSetupError(s);
+    if (setupError) lines.push('', setupError);
     out.textContent = lines.join('\n');
   } catch (e) {
     out.textContent = `Error: ${e.message}`;
@@ -67,10 +106,19 @@ async function testConnection() {
 }
 
 document.getElementById('save').addEventListener('click', async () => {
-  await manapuaSaveSettings(readForm());
+  await saveForm();
   const saved = document.getElementById('saved');
+  saved.className = '';
   saved.textContent = 'Saved.';
-  setTimeout(() => { saved.textContent = ''; }, 2000);
+  clearTimeout(updateDirty.savedTimer);
+  updateDirty.savedTimer = setTimeout(() => { if (!isDirty()) saved.textContent = ''; }, 2000);
+});
+// Any edit (typing, toggling, picking) re-checks the form against what's saved.
+document.querySelector('main').addEventListener('input', updateDirty);
+document.querySelector('main').addEventListener('change', updateDirty);
+// Leaving with unsaved edits asks first (Chrome shows its own "Leave site?" prompt).
+window.addEventListener('beforeunload', (e) => {
+  if (isDirty()) e.preventDefault();
 });
 document.getElementById('test').addEventListener('click', testConnection);
 // chrome:// pages can't be opened by following a normal link, but an extension can open them in a tab.

@@ -82,6 +82,10 @@
       font: inherit;
     }
     input:focus, select:focus { outline: none; border-color: var(--blue); background: #fff; }
+    /* An empty required setting (deck / field names): mining won't work until it's filled in. */
+    input[required]:placeholder-shown { border-color: #ffc1c1; background: #fff5f5; }
+    input[required]:placeholder-shown:focus { border-color: var(--blue); background: #fff; }
+    input::placeholder { color: var(--red); opacity: 0.6; }
     select { cursor: pointer; }
 
     /* Checkboxes as On/Off switches (still real checkboxes for options.js). */
@@ -174,6 +178,20 @@
     }
     .save { display: flex; align-items: center; gap: 14px; }
     #saved { font-weight: 800; color: var(--green-dark); }
+    /* Unsaved edits: a yellow "Unsaved changes" note beside Save, and the footer bar turns yellow. */
+    #saved.dirty { color: #c78a00; }
+    #saved.dirty::before {
+      content: "";
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      margin-right: 8px;
+      border-radius: 50%;
+      background: #ffc800;
+      vertical-align: 1px;
+    }
+    footer { transition: background 0.15s, border-color 0.15s; }
+    footer.dirty { background: #fff9e0; border-top-color: #ffe27a; }
   </style>
 </head>
 <body>
@@ -196,16 +214,16 @@
         <input type="password" id="ankiApiKey" aria-label="AnkiConnect API key">
       </div>
       <div class="row">
-        <span class="name">Deck to watch for new cards<span class="hint">Cards Yomitan adds to this deck are picked up automatically.</span></span>
-        <input type="text" id="watchDeck" aria-label="Deck to watch for new cards">
+        <span class="name">Deck to watch for new cards<span class="hint">The deck Yomitan adds your cards to. Cards added to it are picked up automatically.</span></span>
+        <input type="text" id="watchDeck" aria-label="Deck to watch for new cards" required placeholder="Required">
       </div>
       <div class="row">
         <span class="name">Sentence field<span class="hint">The field on your Anki card that Manapua inserts your sentence into. Use the field's exact name from your note type.</span></span>
-        <input type="text" id="sentenceField" aria-label="Sentence field">
+        <input type="text" id="sentenceField" aria-label="Sentence field" required placeholder="Required">
       </div>
       <div class="row">
         <span class="name">Audio field<span class="hint">The field on your Anki card that Manapua adds the sentence recording to. Use the field's exact name from your note type.</span></span>
-        <input type="text" id="audioField" aria-label="Audio field">
+        <input type="text" id="audioField" aria-label="Audio field" required placeholder="Required">
       </div>
       <div class="actions"><button id="test" class="btn-white">Test connection</button></div>
       <pre id="testOut" hidden></pre>

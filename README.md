@@ -22,7 +22,7 @@ Then install Manapua:
 1. Download `manapua-<version>.zip` from the [latest release](https://github.com/KaitoNishikawa/manapua/releases/latest) and unzip it. (A Chrome Web Store listing is in review.)
 2. Open `chrome://extensions`, turn on **Developer mode**, click **Load unpacked** and choose the unzipped folder.
 3. Keep Anki running. The first time Manapua talks to Anki, Anki asks whether to allow it. Click **Yes**.
-4. Optional: click the toolbar icon, then **⚙ Settings** (or right-click the icon and choose **Manapua Settings**), and click **Test connection**. By default Manapua watches deck `yomi` and writes to fields named `sentence` and `audio`. Any note type with those two fields works; change the names to match your Yomitan setup.
+4. Click the toolbar icon, then **⚙ Settings** (or right-click the icon and choose **Manapua Settings**). Fill in **Deck to watch for new cards** (the deck Yomitan adds your cards to), **Sentence field** and **Audio field** (the exact field names on your note type), click **Save**, then **Test connection**. These start empty, and mining stops with an error until all three are set. Any note type with a sentence field and an audio field works.
 
 To work on Manapua itself, clone this repo and load the repo folder with **Load unpacked** instead. After changing code, reload the extension and the video tab.
 
@@ -37,7 +37,7 @@ Clicking the toolbar icon opens a small popup with an **On/Off** switch. Off hid
 3. **Select the sentence.** The line you last hovered with Yomitan's scan key held (Shift, Ctrl, Alt or Meta), or else the line at the playhead, is pre-selected. Drag the blue handles to grow or shrink the selection, or tap a line to select it. Click **Confirm sentence**.
 
    ![The Select the sentence step: two transcript lines highlighted between blue handles](assets/guide/2-select.png)
-4. **Make the card.** The popup shows only your sentence. Click it to fix any transcription mistakes; your edit is what goes on the card. Shift+hover the word and click **＋** in Yomitan. Manapua spots the new card in deck `yomi`. Click **Continue**.
+4. **Make the card.** The popup shows only your sentence. Click it to fix any transcription mistakes; your edit is what goes on the card. Shift+hover the word and click **＋** in Yomitan. Manapua spots the new card in the deck you set in Settings. Click **Continue**.
    - Already made the card? Click **Use the last card I added instead** to use the newest card in the deck. Manapua shows which card it is and when it was added. It refuses a card whose note type lacks your sentence or audio field, and warns when the card already has a sentence or Manapua clip that saving would replace. Closing the popup never offers to delete a card picked this way.
 
    ![The Now make the card step, with Yomitan's popup open over 高かった in the sentence](assets/guide/3-card.png)
@@ -71,14 +71,14 @@ The share stays on until you stop it from Chrome's sharing bar or the **Sharing 
 
 ## What gets written to the card
 
-Manapua works with any note type that has a sentence field and an audio field. With the default field names:
+Manapua works with any note type that has a sentence field and an audio field. With those fields set to `sentence` and `audio` in Settings:
 
 | Field      | Value                                                                    |
 |------------|--------------------------------------------------------------------------|
 | `sentence` | The selected text. Subtitles are joined with a full-width space `　` (Japanese/Chinese) or a normal space (other languages). Inline furigana like 石田（いしだ） is kept. |
 | `audio`    | Existing contents + `[sound:manapua_<time>.mp3]` (mono, 44.1 kHz, 128 kbps) |
 
-Every other field is left exactly as Yomitan made it. Field names, deck and padding are configurable in Options.
+Every other field is left exactly as Yomitan made it. The deck and field names are yours to set in Settings; padding and the rest are configurable there too.
 
 ## Layout
 

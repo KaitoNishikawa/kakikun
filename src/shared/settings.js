@@ -6,9 +6,10 @@ const MANAPUA_DEFAULTS = {
   enabled: true, // the toolbar popup's On/Off switch: off hides everything Manapua adds to the page
   ankiUrl: 'http://127.0.0.1:8765',
   ankiApiKey: '',
-  watchDeck: 'yomi',
-  sentenceField: 'sentence',
-  audioField: 'audio',
+  // Blank on install: the user must fill these in (see MANAPUA_REQUIRED); mining stops with an error until then.
+  watchDeck: '',
+  sentenceField: '',
+  audioField: '',
   padBefore: 0.25,
   padAfter: 0.25,
   mp3Bitrate: 128,
@@ -20,6 +21,23 @@ const MANAPUA_DEFAULTS = {
   overlayBackgroundOpacity: 60, // percent
   overlayScale: 1,
 };
+
+/** Settings that have no default and must be set before mining, with their names as the options page shows them. */
+const MANAPUA_REQUIRED = {
+  watchDeck: 'Deck to watch for new cards',
+  sentenceField: 'Sentence field',
+  audioField: 'Audio field',
+};
+
+/** Error message naming the required settings that are still blank, or '' when all are set. */
+function manapuaSetupError(settings) {
+  const missing = Object.keys(MANAPUA_REQUIRED)
+    .filter((key) => !String(settings[key] || '').trim())
+    .map((key) => `"${MANAPUA_REQUIRED[key]}"`);
+  if (!missing.length) return '';
+  const list = missing.length > 1 ? `${missing.slice(0, -1).join(', ')} and ${missing[missing.length - 1]}` : missing[0];
+  return `Manapua isn't set up yet. Fill in ${list} in Settings, then click Save.`;
+}
 
 /** Load settings from chrome.storage.sync, filling in defaults. */
 function manapuaLoadSettings() {
