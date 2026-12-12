@@ -35,7 +35,9 @@ function manapuaSetupError(settings) {
     .filter((key) => !String(settings[key] || '').trim())
     .map((key) => `"${MANAPUA_REQUIRED[key]}"`);
   if (!missing.length) return '';
-  const list = missing.length > 1 ? `${missing.slice(0, -1).join(', ')} and ${missing[missing.length - 1]}` : missing[0];
+  const last = missing.pop();
+  // "A", "A and B", "A, B, and C"
+  const list = !missing.length ? last : `${missing.join(', ')}${missing.length > 1 ? ',' : ''} and ${last}`;
   return `Manapua isn't set up yet. Fill in ${list} in Settings, then click Save.`;
 }
 

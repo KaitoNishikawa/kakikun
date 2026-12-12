@@ -179,16 +179,14 @@
     .save { display: flex; align-items: center; gap: 14px; }
     #saved { font-weight: 800; color: var(--green-dark); }
     /* Unsaved edits: a yellow "Unsaved changes" note beside Save, and the footer bar turns yellow. */
-    #saved.dirty { color: #c78a00; }
+    #saved.dirty { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; color: #c78a00; }
     #saved.dirty::before {
       content: "";
-      display: inline-block;
+      flex: none;
       width: 8px;
       height: 8px;
-      margin-right: 8px;
       border-radius: 50%;
       background: #ffc800;
-      vertical-align: 1px;
     }
     footer { transition: background 0.15s, border-color 0.15s; }
     footer.dirty { background: #fff9e0; border-top-color: #ffe27a; }
