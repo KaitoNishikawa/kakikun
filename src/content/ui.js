@@ -59,6 +59,7 @@ MP.App = class App {
     this.overlayOn = saved === null ? settings.overlayEnabled !== false : saved === '1';
     this.media = { key: null, title: '', tracks: [], trackId: null, cues: [], status: 'idle', error: '' };
     this.open = false;
+    this.minimized = false; // popup hidden (flow kept) so the video can be used; the Resume pill brings it back
     this.step = 'select';
     this.sel = null; // { s, so, e, eo }: start cue/offset, end cue/offset (end exclusive)
     this.hover = null;
@@ -129,7 +130,15 @@ MP.App = class App {
     this.dialogEl = el('div', { className: 'mp-dialog-wrap', hidden: true });
     this.modal = el('div', { className: 'mp-modal', tabIndex: -1 }, [
       el('div', { className: 'mp-top' }, [
-        el('button', { className: 'mp-icon-btn', title: 'Close (Esc)', text: '✕', onclick: () => this.requestClose() }),
+        // Close and minimize sit together, like a window's buttons.
+        el('div', { className: 'mp-win-btns' }, [
+          el('button', { className: 'mp-icon-btn', title: 'Close (Esc)', text: '✕', onclick: () => this.requestClose() }),
+          this.minBtn = el('button', {
+            className: 'mp-icon-btn mp-min-btn',
+            title: 'Minimize: use the video, then click Resume mining to come back (Alt+K)',
+            onclick: () => this.minimize(),
+          }, [el('span')]),
+        ]),
         this.stepper,
         this.sharePill,
         el('button', { className: 'mp-icon-btn', title: 'Settings', text: '⚙', onclick: () => MP.bg('open-options').catch(() => {}) }),
@@ -157,7 +166,14 @@ MP.App = class App {
     this.toastEl = el('div', { className: 'mp-toast', hidden: true });
     // Subtitles and the Mine bar sit in their own layer, mounted inside the site's player when the adapter
     // names one (YouTube), so they scroll with the page natively; otherwise it stays in #mp-root.
-    this.layer = el('div', { id: 'mp-layer' }, [this.overlay, this.fabBar]);
+    // Shown on the video while the popup is minimized.
+    this.restoreBtn = el('button', {
+      id: 'mp-restore',
+      hidden: true,
+      title: 'Back to the mining popup (Alt+K)',
+      onclick: () => this.restore(),
+    }, [el('span', { className: 'mp-restore-icon' }), 'Resume mining']);
+    this.layer = el('div', { id: 'mp-layer' }, [this.overlay, this.fabBar, this.restoreBtn]);
     this.root = el('div', { id: 'mp-root' }, [this.layer, this.backdrop, this.toastEl]);
     document.body.append(this.root);
     this._applyEnabled();
@@ -194,7 +210,7 @@ MP.App = class App {
     // Modifier keys pass through so Yomitan's Shift scanning keeps working; typing in our fields still works
     // because stopping propagation doesn't block the default action.
     globalThis.manapuaKeyHandler = (e) => {
-      if (!this.open || !this.settings.enabled) return;
+      if (!this.open || this.minimized || !this.settings.enabled) return; // minimized: keys go to the player
       // Releases (keyup/keypress) only need hiding from the site; Manapua acts on keydown.
       if (e.type !== 'keydown') {
         if (!['Shift', 'Control', 'Alt', 'Meta'].includes(e.key)) e.stopImmediatePropagation();
@@ -288,6 +304,7 @@ MP.App = class App {
 
   /** Open the popup at step 1 with the current line selected, pausing the video. */
   openModal() {
+    if (this.minimized) { this.restore(); return; }
     if (this.open) return;
     this.open = true;
     this.backdrop.hidden = false;
@@ -318,6 +335,8 @@ MP.App = class App {
   /** Close the popup (the flow restarts next time it opens). */
   closeModal() {
     this.open = false;
+    this.minimized = false;
+    this._applyMinimized();
     this._focusedStep = null;
     this.backdrop.hidden = true;
     this.root.classList.remove('mp-is-open');
@@ -328,6 +347,37 @@ MP.App = class App {
     if (this.preview && this.preview.stop) this.preview.stop();
     if (window.CSS && CSS.highlights) CSS.highlights.delete('manapua-sel');
     if (document.activeElement && this.root.contains(document.activeElement)) document.activeElement.blur();
+  }
+
+  /**
+   * Hide the popup without ending the flow, so the video can be played, scrubbed and read (e.g. to transcribe
+   * a line by hand). Not while recording or while a dialog is up.
+   */
+  minimize() {
+    if (!this.open || this.minimized || this.recording || this.dialog) return;
+    this.minimized = true;
+    if (this.rec && this.rec.editor) this.rec.editor.stop();
+    if (this.preview && this.preview.stop) this.preview.stop();
+    if (document.activeElement && this.root.contains(document.activeElement)) document.activeElement.blur();
+    this._applyMinimized();
+  }
+
+  /** Bring a minimized popup back where it was, pausing the video like opening it does. */
+  restore() {
+    if (!this.minimized) return;
+    this.minimized = false;
+    this.adapter.pause().catch(() => {});
+    this._applyMinimized();
+    this._render();
+  }
+
+  /**
+   * Show the popup or the Resume pill. Minimized, the popup is made invisible rather than removed, so it keeps
+   * its layout (scroll position, timeline and waveform sizes) for when it comes back.
+   */
+  _applyMinimized() {
+    this.backdrop.classList.toggle('mp-minimized', this.minimized);
+    this.restoreBtn.hidden = !this.minimized;
   }
 
   /** Clear everything about the current card attempt. */
@@ -348,13 +398,17 @@ MP.App = class App {
     this.timeline = null;
   }
 
-  /** Alt+K: opens the popup; pressing again closes it (unless it just turned on tab capture). */
+  /**
+   * Alt+K: opens the popup (or brings a minimized one back); pressing again closes it (unless it just turned
+   * on tab capture).
+   */
   onActionClicked({ armed, wasArmed, armError }) {
     if (armed) this.armed = true;
     if (!this.settings.enabled) return;
     if (armError) this.toast(`Couldn't start audio capture: ${armError}`, 'error');
     const justArmed = armed && !wasArmed;
-    if (!this.open) this.openModal();
+    if (this.minimized) this.restore();
+    else if (!this.open) this.openModal();
     else if (!justArmed) this.requestClose();
     else this._render();
   }
@@ -601,7 +655,8 @@ MP.App = class App {
     }
 
     const cues = this.media.cues;
-    if (!onPage || !cues.length || this.open || !this.overlayOn) {
+    // Minimized, the video is in use again, so its subtitles come back too.
+    if (!onPage || !cues.length || (this.open && !this.minimized) || !this.overlayOn) {
       if (this._lastOverlayKey !== '') { this.ovWindow.replaceChildren(); this._lastOverlayKey = ''; }
     } else {
       const shown = MP.subs.shownAt(cues, video.currentTime);
@@ -745,7 +800,9 @@ MP.App = class App {
     // Subtitles span the player's width too (YouTube's own captions do), not just a portrait video's.
     const left = Math.max(0, pr.left - L.left);
     const width = Math.max(100, pr.right - L.left - left);
-    const k = [left, width, fontPx, bottom, fabBottom, fabRight].map(Math.round).join('|');
+    // The Resume pill (minimized popup) mirrors the Mine button in the player's bottom-left corner.
+    const restoreLeft = Math.max(12, pr.left - L.left + 28);
+    const k = [left, width, fontPx, bottom, fabBottom, fabRight, restoreLeft].map(Math.round).join('|');
     if (k === this._lastPosKey) return;
     this._lastPosKey = k;
     const s = this.overlay.style;
@@ -756,6 +813,9 @@ MP.App = class App {
     const f = this.fabBar.style;
     f.right = `${Math.round(fabRight)}px`;
     f.bottom = `${Math.round(fabBottom)}px`;
+    const rs = this.restoreBtn.style;
+    rs.left = `${Math.round(restoreLeft)}px`;
+    rs.bottom = `${Math.round(fabBottom)}px`;
   }
 
   // ============================================================ Selection (step 1)
@@ -1367,6 +1427,7 @@ MP.App = class App {
     if (!this.open) return;
     this._renderStepper();
     this._renderSharePill();
+    this.minBtn.disabled = !!this.recording;
     const scroll = this.transcript.scrollTop;
     const renderers = {
       select: () => this._bodySelect(),

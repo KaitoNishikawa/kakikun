@@ -228,6 +228,38 @@
 #mp-layer #mp-fab:active { transform: translateY(2px); }
 .mp-fab-plus { font-size: 24px; line-height: 1; margin-top: -2px; }
 
+/* Resume pill: the minimized popup, in the player's bottom-left corner (left/bottom set by ui.js). Always
+ * shown while minimized, unlike the Mine bar, so the popup can't get lost when the player hides its controls. */
+#mp-layer #mp-restore {
+  pointer-events: auto;
+  position: absolute;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 20px 10px 16px;
+  border: none;
+  border-radius: 999px;
+  background: var(--mp-green);
+  box-shadow: 0 4px 0 #58a700, 0 6px 16px rgba(0, 0, 0, 0.35);
+  color: #fff;
+  font: inherit;
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+#mp-layer #mp-restore:hover { filter: brightness(1.06); }
+#mp-layer #mp-restore:active { transform: translateY(4px); box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35); }
+/* A small window outline: "open the popup again". */
+.mp-restore-icon {
+  width: 18px;
+  height: 14px;
+  border: 2.5px solid #fff;
+  border-top-width: 5px;
+  border-radius: 3px;
+}
+
 /* ---------------------------------------------------------------- Popup shell */
 
 #mp-backdrop {
@@ -274,6 +306,14 @@
   cursor: pointer;
 }
 #mp-root .mp-icon-btn:hover { background: var(--mp-soft); color: var(--mp-muted); }
+#mp-root .mp-icon-btn:disabled { opacity: 0.4; cursor: default; background: transparent; }
+.mp-win-btns { flex: none; display: flex; align-items: center; gap: 2px; }
+/* Minimize: a bar drawn in CSS (a dash glyph sits at a different height in every font). */
+#mp-root .mp-min-btn { display: inline-flex; align-items: center; justify-content: center; }
+#mp-root .mp-min-btn span { width: 16px; height: 3px; border-radius: 2px; background: currentColor; }
+
+/* Minimized: invisible and click-through, but still laid out so nothing in it needs re-measuring. */
+#mp-backdrop.mp-minimized { visibility: hidden; pointer-events: none; }
 .mp-stepper {
   flex: 1;
   display: flex;
