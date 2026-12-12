@@ -1529,7 +1529,8 @@ MP.App = class App {
   _takeFocus() {
     const active = document.activeElement;
     if (active && this.modal.contains(active) && active !== document.body && active.isConnected
-      && (active.tagName === 'TEXTAREA' || active.tagName === 'INPUT' || active.tagName === 'SELECT')) return;
+      && (active.tagName === 'TEXTAREA' || active.tagName === 'INPUT' || active.tagName === 'SELECT'
+        || active.isContentEditable)) return;
     window.focus();
     this.modal.focus({ preventScroll: true });
   }
@@ -1774,9 +1775,14 @@ MP.App = class App {
     const fields = Object.entries(computed).map(([name, value]) => {
       let body;
       if (name === this.settings.sentenceField) {
-        body = this._applyLang(el('textarea', {
-          className: 'mp-sentence-edit', value: p.sentence, rows: 2, oninput: (e) => { p.sentence = e.target.value; },
+        // An editable div, not a textarea: Yomitan scans a textarea through a hidden copy it adds to
+        // document.body, which sits under the fullscreen top layer, so lookups failed in fullscreen.
+        body = this._applyLang(el('div', {
+          className: 'mp-sentence-edit', contentEditable: 'plaintext-only', text: p.sentence,
+          oninput: (e) => { p.sentence = e.target.textContent.replace(/\s*\n\s*/g, ' '); },
+          onkeydown: (e) => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); } },
         }));
+        body.spellcheck = false; // MP.el skips false-valued props
       } else {
         body = el('div', { className: 'mp-field-body' });
         for (const part of value.split(/(\[sound:[^\]]+\])/)) {

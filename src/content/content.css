@@ -774,10 +774,13 @@ canvas.mp-timeline {
 #mp-root .mp-field-body :is(ol, ul, li) { all: revert; }
 .mp-empty-field { color: #c8c8c8; font-size: 15px; font-style: italic; }
 #mp-root .mp-sound { margin: 4px 10px 4px 0; padding: 8px 14px; font-size: 13px; }
-#mp-root textarea.mp-sentence-edit {
-  width: 100%;
-  resize: vertical;
+#mp-root .mp-sentence-edit {
+  min-height: calc(3em + 24px); /* two lines, like the old two-row textarea */
   padding: 10px 12px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  cursor: text;
   border: 2px solid var(--mp-line);
   border-radius: 12px;
   background: var(--mp-soft);
@@ -785,7 +788,7 @@ canvas.mp-timeline {
   font: inherit;
   font-size: 20px;
 }
-#mp-root textarea.mp-sentence-edit:focus { outline: none; border-color: var(--mp-blue); background: #fff; }
+#mp-root .mp-sentence-edit:focus { outline: none; border-color: var(--mp-blue); background: #fff; }
 
 /* ---------------------------------------------------------------- Done */
 
