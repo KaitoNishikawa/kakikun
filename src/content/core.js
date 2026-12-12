@@ -59,6 +59,16 @@ MP.waitUntil = async function waitUntil(pred, timeoutMs = 10000, intervalMs = 20
   }
 };
 
+/** The overlap of two client rects ({ left, top, right, bottom, width, height }), or `b` if they don't overlap. */
+MP.rectOverlap = function rectOverlap(a, b) {
+  const left = Math.max(a.left, b.left);
+  const top = Math.max(a.top, b.top);
+  const right = Math.min(a.right, b.right);
+  const bottom = Math.min(a.bottom, b.bottom);
+  if (right <= left || bottom <= top) return b;
+  return { left, top, right, bottom, width: right - left, height: bottom - top };
+};
+
 /** Escape text for safe insertion into HTML. */
 MP.escapeHtml = function escapeHtml(s) {
   return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');

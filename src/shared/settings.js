@@ -20,6 +20,10 @@ const MANAPUA_DEFAULTS = {
   overlayBackground: true, // dark box behind Manapua's subtitles
   overlayBackgroundOpacity: 60, // percent
   overlayScale: 1,
+  // YouTube Shorts' own subtitle look: the video is narrow, so no background box by default.
+  shortsOverlayBackground: false,
+  shortsOverlayBackgroundOpacity: 60, // percent
+  shortsOverlayScale: 1,
 };
 
 /** Settings that have no default and must be set before mining, with their names as the options page shows them. */

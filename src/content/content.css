@@ -108,6 +108,17 @@
 }
 #mp-overlay.mp-ov-has-bg .mp-ov-line { text-shadow: none; } /* the background box already gives contrast */
 
+/* YouTube Shorts: the video is narrow, and caption rows are sized for landscape players, so use the full width
+ * with less padding and line height. A row that still wraps is split evenly at a phrase boundary
+ * (auto-phrase needs the lang attribute _applyLang sets), not into a full line plus a few stray characters. */
+#mp-overlay.mp-ov-shorts .mp-ov-window { max-width: 100%; }
+#mp-overlay.mp-ov-shorts .mp-ov-cue { padding: 0.05em 0.15em; }
+#mp-overlay.mp-ov-shorts .mp-ov-line {
+  line-height: 1.2;
+  text-wrap: balance;
+  word-break: auto-phrase;
+}
+
 /* ---------------------------------------------------------------- Mine button on the video */
 
 #mp-fab-bar {
@@ -124,6 +135,36 @@
 }
 #mp-fab-bar.mp-visible { opacity: 1; transform: none; pointer-events: auto; }
 #mp-layer.mp-is-open #mp-fab-bar { display: none; }
+
+/* YouTube Shorts: the buttons stack in a centered column (Mine at the bottom), left of the video when there's
+ * room (.mp-fab-outside), otherwise inside the video's left edge. Mine drops its label and becomes a round
+ * + button the same size as the others (its tooltip still says what it does). */
+#mp-fab-bar.mp-fab-column { flex-direction: column; align-items: center; }
+#mp-fab-bar.mp-fab-column:not(.mp-fab-outside) #mp-track-menu { right: auto; left: 0; }
+#mp-layer .mp-fab-column #mp-fab {
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: 50%;
+}
+#mp-layer .mp-fab-column .mp-fab-label { display: none; }
+#mp-layer .mp-fab-column .mp-fab-plus { margin-top: -2px; font-size: 28px; }
+/* Beside the video the round buttons sit on YouTube's page: match its own side buttons (light and dark theme). */
+#mp-layer .mp-fab-on-page #mp-subs-toggle,
+#mp-layer .mp-fab-on-page #mp-track-btn { border-color: transparent; background: rgba(0, 0, 0, 0.05); color: #0f0f0f; }
+#mp-layer .mp-fab-on-page #mp-subs-toggle:hover,
+#mp-layer .mp-fab-on-page #mp-track-btn:hover { background: rgba(0, 0, 0, 0.1); }
+#mp-layer .mp-fab-on-page #mp-subs-toggle.mp-off,
+#mp-layer .mp-fab-on-page #mp-track-btn.mp-none { border-color: transparent; color: rgba(15, 15, 15, 0.4); }
+#mp-layer .mp-fab-on-page #mp-subs-toggle.mp-off::after { background: rgba(15, 15, 15, 0.55); }
+html[dark] #mp-layer .mp-fab-on-page #mp-subs-toggle,
+html[dark] #mp-layer .mp-fab-on-page #mp-track-btn { background: rgba(255, 255, 255, 0.1); color: #f1f1f1; }
+html[dark] #mp-layer .mp-fab-on-page #mp-subs-toggle:hover,
+html[dark] #mp-layer .mp-fab-on-page #mp-track-btn:hover { background: rgba(255, 255, 255, 0.2); }
+html[dark] #mp-layer .mp-fab-on-page #mp-subs-toggle.mp-off,
+html[dark] #mp-layer .mp-fab-on-page #mp-track-btn.mp-none { color: rgba(241, 241, 241, 0.45); }
+html[dark] #mp-layer .mp-fab-on-page #mp-subs-toggle.mp-off::after { background: rgba(241, 241, 241, 0.6); }
 
 #mp-layer #mp-subs-toggle {
   position: relative;
@@ -250,6 +291,17 @@
   cursor: pointer;
 }
 #mp-layer #mp-restore:hover { filter: brightness(1.06); }
+/* YouTube Shorts: a round icon-only button in the Mine button's spot (its tooltip says what it does). */
+#mp-layer #mp-restore.mp-restore-round {
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: 50%;
+  box-shadow: none; /* flat, like the round Mine button */
+}
+#mp-layer #mp-restore.mp-restore-round:active { transform: translateY(2px); box-shadow: none; }
+#mp-layer #mp-restore.mp-restore-round .mp-restore-label { display: none; }
 #mp-layer #mp-restore:active { transform: translateY(4px); box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35); }
 /* A small window outline: "open the popup again". */
 .mp-restore-icon {

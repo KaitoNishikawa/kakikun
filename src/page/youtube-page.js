@@ -54,9 +54,23 @@
     return origSend.apply(this, arguments);
   };
 
-  /** The YouTube player element (exposes the player API). */
+  /**
+   * The YouTube player element (exposes the player API). On Shorts, the Shorts player on screen: there can be
+   * several, and the watch page's #movie_player stays in the DOM (hidden) after visiting one. Same choice as
+   * MP.youtubeShortsPlayer in adapters.js.
+   */
   function player() {
-    return document.getElementById('movie_player');
+    if (!location.pathname.startsWith('/shorts/')) return document.getElementById('movie_player');
+    let best = null;
+    let bestArea = 0;
+    for (const p of document.querySelectorAll('ytd-shorts .html5-video-player, #shorts-player')) {
+      const r = p.getBoundingClientRect();
+      const w = Math.min(r.right, innerWidth) - Math.max(r.left, 0);
+      const h = Math.min(r.bottom, innerHeight) - Math.max(r.top, 0);
+      const area = w > 0 && h > 0 ? w * h : 0;
+      if (area > bestArea) { best = p; bestArea = area; }
+    }
+    return best;
   }
 
   /** Current video id according to the player. */

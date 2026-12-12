@@ -106,7 +106,7 @@ MP.App = class App {
     // The caption "window": holds the cue boxes (static backgrounds) and clips the text scrolling inside them.
     this.ovWindow = el('div', { className: 'mp-ov-window' });
     this.overlay = el('div', { id: 'mp-overlay' }, [this.ovWindow]);    this.fab = el('button', { id: 'mp-fab', title: 'Mine this sentence (Alt+K)', onclick: () => this.openModal() }, [
-      el('span', { className: 'mp-fab-plus', text: '+' }), 'Mine',
+      el('span', { className: 'mp-fab-plus', text: '+' }), el('span', { className: 'mp-fab-label', text: 'Mine' }),
     ]);
     this.subsToggle = el('button', { id: 'mp-subs-toggle', text: '字', onclick: () => this.toggleOverlay() });
     // Subtitle track picker: a button showing the track's language, opening a menu of every track.
@@ -172,7 +172,7 @@ MP.App = class App {
       hidden: true,
       title: 'Back to the mining popup (Alt+K)',
       onclick: () => this.restore(),
-    }, [el('span', { className: 'mp-restore-icon' }), 'Resume mining']);
+    }, [el('span', { className: 'mp-restore-icon' }), el('span', { className: 'mp-restore-label', text: 'Resume mining' })]);
     this.layer = el('div', { id: 'mp-layer' }, [this.overlay, this.fabBar, this.restoreBtn]);
     this.root = el('div', { id: 'mp-root' }, [this.layer, this.backdrop, this.toastEl]);
     document.body.append(this.root);
@@ -186,12 +186,30 @@ MP.App = class App {
   _applyEnabled() {
     this.root.style.display = this.settings.enabled ? '' : 'none';
     this.layer.style.display = this.settings.enabled ? '' : 'none'; // may live inside the player, outside root
-    let pct = Math.max(0, Math.min(100, Number(this.settings.overlayBackgroundOpacity)));
+    this._applyOverlayLook();
+  }
+
+  /** The subtitle look in effect: YouTube Shorts has its own settings (the video is narrow), else the usual ones. */
+  _overlayLook() {
+    const s = this.settings;
+    if (this.adapter.shorts) {
+      return { bg: s.shortsOverlayBackground, opacity: s.shortsOverlayBackgroundOpacity, scale: s.shortsOverlayScale };
+    }
+    return { bg: s.overlayBackground, opacity: s.overlayBackgroundOpacity, scale: s.overlayScale };
+  }
+
+  /** Apply the subtitle background (on/off and opacity) for the current page; re-run when entering/leaving Shorts. */
+  _applyOverlayLook() {
+    const look = this._overlayLook();
+    this._lookShorts = !!this.adapter.shorts;
+    let pct = Math.max(0, Math.min(100, Number(look.opacity)));
     if (!Number.isFinite(pct)) pct = 60;
-    const hasBg = this.settings.overlayBackground !== false && pct > 0;
+    const hasBg = look.bg !== false && pct > 0;
     this.overlay.style.setProperty('--mp-ov-bg', hasBg ? `rgba(0, 0, 0, ${pct / 100})` : 'transparent');
     // Text gets a drop shadow only when there's no background box behind it to keep it readable.
     this.overlay.classList.toggle('mp-ov-has-bg', hasBg);
+    // Shorts: a tighter fit for the narrow video (see content.css).
+    this.overlay.classList.toggle('mp-ov-shorts', this._lookShorts);
   }
 
   /** Global listeners: event isolation from the player, cursor tracking, fullscreen, overlay hover. */
@@ -640,6 +658,8 @@ MP.App = class App {
     const video = this.adapter.getVideo();
     const onPage = !!video && this.adapter.isWatchPage();
     const controls = onPage ? this._controls() : { visible: false, top: null };
+    // YouTube is a single-page app: moving between Shorts and regular videos switches the subtitle settings.
+    if (!!this.adapter.shorts !== this._lookShorts) this._applyOverlayLook();
 
     // Stay visible while the track menu is open, even if the player hides its controls meanwhile.
     const showFab = onPage && !this.open && (controls.visible || !!this.trackMenuOpen);
@@ -759,12 +779,16 @@ MP.App = class App {
 
   /**
    * Place the overlay near the bottom of the video (lifted above the player's progress bar while the
-   * controls are showing, like the site's own subtitles) and the Mine button at the video's lower right.
+   * controls are showing, like the site's own subtitles) and the Mine button at the video's lower right
+   * (on YouTube Shorts, in a column left of the video).
    */
   _positionOnVideo(video, controls) {
-    // Mount the layer in the site's player if there is one (YouTube), so it scrolls with the page.
+    // Mount the layer in the site's player if there is one (YouTube), so it scrolls with the page. Not on
+    // Shorts: that player clips everything to its rounded box, and the Mine buttons sit outside it.
+    const shorts = !!this.adapter.shorts;
     const playerEl = this.adapter.playerEl && this.adapter.playerEl();
-    const inPlayer = !!(playerEl && playerEl.isConnected && playerEl.getBoundingClientRect().width);
+    const playerOk = !!(playerEl && playerEl.isConnected && playerEl.getBoundingClientRect().width);
+    const inPlayer = playerOk && !shorts;
     const host = inPlayer ? playerEl : this.root;
     if (this.layer.parentElement !== host) {
       host.append(this.layer);
@@ -772,9 +796,14 @@ MP.App = class App {
     }
     // Everything below is relative to the layer's box, so it doesn't change while the page scrolls.
     const L = this.layer.getBoundingClientRect();
-    const r = video.getBoundingClientRect();
-    const pr = inPlayer ? playerEl.getBoundingClientRect() : r; // the player box (wider than a portrait video)
-    const fontPx = Math.max(16, r.height * 0.048 * (this.settings.overlayScale || 1));
+    let r = video.getBoundingClientRect();
+    let pr = inPlayer ? playerEl.getBoundingClientRect() : r; // the player box (wider than a portrait video)
+    // Shorts: the visible picture is where the video and its (clipping) player box overlap.
+    if (shorts && playerOk) r = pr = MP.rectOverlap(r, playerEl.getBoundingClientRect());
+    // Shorts are narrow and tall: sizing by height alone would fit only a few characters per line.
+    // 0.05 of the width fits about 19 Japanese characters per line, enough for most auto-caption rows.
+    const sizeBase = shorts ? Math.min(r.height * 0.048, r.width * 0.05) : r.height * 0.048;
+    const fontPx = Math.max(shorts ? 14 : 16, sizeBase * (this._overlayLook().scale || 1));
     let bottom = Math.max(0, L.bottom - r.bottom + r.height * (this.adapter.subsBottom ?? 0.09));
     if (controls.visible && controls.up != null) {
       const ctrlTop = r.bottom - controls.up;
@@ -783,28 +812,52 @@ MP.App = class App {
       this._ctrlGap = pr.bottom - (r.bottom - (controls.fabUp ?? controls.up));
       this._fabAvoid = controls.fabAvoid || [];
     }
-    // The Mine button goes in the player's corner, just above the progress bar (and any buttons over it).
-    let fabBottom = Math.max(12, L.bottom - pr.bottom + pr.height * 0.2);
-    if (this.adapter.fabAboveControls && this._ctrlGap != null && this._ctrlGap > 0 && this._ctrlGap < pr.height) {
-      fabBottom = Math.max(12, L.bottom - pr.bottom + this._ctrlGap + 14);
-    }
-    let fabRight = Math.max(12, L.right - pr.right + 28);
-    // Move left of anything at the same height (YouTube's channel watermark).
-    if (this._fabAvoid && this._fabAvoid.length) {
-      const fabH = this.fabBar.offsetHeight || 40;
-      const lift = fabBottom - (L.bottom - pr.bottom); // the button's bottom, measured up from the player's bottom
-      for (const a of this._fabAvoid) {
-        if (a.bottom < lift + fabH && a.top > lift) fabRight = Math.max(fabRight, L.right - pr.right + a.right + 12);
+    let fabBottom;
+    let fabRight;
+    let restoreLeft = null; // the Resume pill: left edge, or (null) right-aligned with the Mine buttons
+    let outside = false;
+    if (shorts) {
+      // Shorts: the buttons stack in a column just left of the video, bottom-aligned with it, mirroring
+      // YouTube's own like/comment/share column on the right. With no room there (fullscreen), they go
+      // inside the video's left edge instead.
+      const colW = this.fabBar.offsetWidth || this._fabColW || 110; // 0 while hidden by the open popup
+      if (this.fabBar.offsetWidth) this._fabColW = colW;
+      const gap = 16;
+      outside = pr.left - L.left >= colW + 2 * gap;
+      fabBottom = Math.max(12, L.bottom - pr.bottom + (outside ? 0 : pr.height * 0.2));
+      fabRight = outside ? L.right - pr.left + gap : Math.max(12, L.right - pr.left - colW - gap);
+      if (!outside) restoreLeft = Math.max(12, pr.left - L.left + gap);
+    } else {
+      // The Mine button goes in the player's corner, just above the progress bar (and any buttons over it).
+      fabBottom = Math.max(12, L.bottom - pr.bottom + pr.height * 0.2);
+      if (this.adapter.fabAboveControls && this._ctrlGap != null && this._ctrlGap > 0 && this._ctrlGap < pr.height) {
+        fabBottom = Math.max(12, L.bottom - pr.bottom + this._ctrlGap + 14);
       }
+      fabRight = Math.max(12, L.right - pr.right + 28);
+      // Move left of anything at the same height (YouTube's channel watermark).
+      if (this._fabAvoid && this._fabAvoid.length) {
+        const fabH = this.fabBar.offsetHeight || 40;
+        const lift = fabBottom - (L.bottom - pr.bottom); // the button's bottom, measured up from the player's bottom
+        for (const a of this._fabAvoid) {
+          if (a.bottom < lift + fabH && a.top > lift) fabRight = Math.max(fabRight, L.right - pr.right + a.right + 12);
+        }
+      }
+      // The Resume pill (minimized popup) mirrors the Mine button in the player's bottom-left corner.
+      restoreLeft = Math.max(12, pr.left - L.left + 28);
     }
+    // Beside the video the buttons sit on YouTube's page, not the dark video, so they get the page's colors.
+    const onPage = outside && !document.fullscreenElement;
     // Subtitles span the player's width too (YouTube's own captions do), not just a portrait video's.
     const left = Math.max(0, pr.left - L.left);
     const width = Math.max(100, pr.right - L.left - left);
-    // The Resume pill (minimized popup) mirrors the Mine button in the player's bottom-left corner.
-    const restoreLeft = Math.max(12, pr.left - L.left + 28);
-    const k = [left, width, fontPx, bottom, fabBottom, fabRight, restoreLeft].map(Math.round).join('|');
+    const k = [left, width, fontPx, bottom, fabBottom, fabRight, restoreLeft ?? -1].map(Math.round)
+      .concat([shorts, outside, onPage]).join('|');
     if (k === this._lastPosKey) return;
     this._lastPosKey = k;
+    this.fabBar.classList.toggle('mp-fab-column', shorts);
+    this.fabBar.classList.toggle('mp-fab-outside', outside);
+    this.fabBar.classList.toggle('mp-fab-on-page', onPage);
+    this.restoreBtn.classList.toggle('mp-restore-round', shorts); // icon-only, like the round Mine button there
     const s = this.overlay.style;
     s.left = `${Math.round(left)}px`;
     s.width = `${Math.round(width)}px`;
@@ -814,7 +867,8 @@ MP.App = class App {
     f.right = `${Math.round(fabRight)}px`;
     f.bottom = `${Math.round(fabBottom)}px`;
     const rs = this.restoreBtn.style;
-    rs.left = `${Math.round(restoreLeft)}px`;
+    rs.left = restoreLeft == null ? 'auto' : `${Math.round(restoreLeft)}px`;
+    rs.right = restoreLeft == null ? `${Math.round(fabRight)}px` : 'auto';
     rs.bottom = `${Math.round(fabBottom)}px`;
   }
 

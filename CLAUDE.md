@@ -34,6 +34,8 @@ There is no build step, bundler, package.json or test suite. Plain JS is loaded 
 
 `adapters.js` defines one adapter per site (`isWatchPage`, `getVideo`, `info`, `loadTrack`, `controls`, `seek`, `play`, `pause`); `MP.currentAdapter()` picks one. Site-specific logic belongs in the adapter or the page script, not in `ui.js`. The subtitle overlay and Mine bar live in `#mp-layer`, which is mounted inside the adapter's `playerEl()` when it has one (YouTube) so they scroll with the page; positions in `_positionOnVideo` are therefore relative to the layer, and its CSS is scoped to `#mp-layer`, not `#mp-root`. Controls visibility (used to show the Mine button and lift the subtitle overlay) is detected from the site's own controls, e.g. Netflix `[data-uia="timeline-bar"]` and YouTube `.ytp-autohide`.
 
+YouTube Shorts (`/shorts/<id>`) go through the same `youtube` adapter. Its `shorts` getter is checked live, because YouTube is a single-page app. On Shorts the player is the most-visible `ytd-shorts .html5-video-player` (`MP.youtubeShortsPlayer`, duplicated in `youtube-page.js`); `#movie_player` lingers hidden in the DOM. Shorts has its own layout: the layer stays in `#mp-root` (the Shorts player clips to its rounded box), the Mine bar is an always-visible column left of the video (`.mp-fab-column`, falling back inside the video when there's no room), subtitle size follows the video's width, and the overlay uses the `shortsOverlay*` settings.
+
 ### Audio capture (the hard part)
 
 Netflix audio is DRM-protected, so clips are recorded **in real time** by seeking to just before the range, playing, and recording (`recorder.js` → `MP.recordRange`). There's about 0.8 s of unrecorded lead-in before `t0`. `capture.js` has three modes:

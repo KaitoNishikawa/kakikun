@@ -33,7 +33,7 @@ Clicking the toolbar icon opens a small popup with an **On/Off** switch. Off hid
 1. Watch with Manapua's subtitles. The round **字** button next to **Mine** turns Manapua's subtitles on and off. The round language button (e.g. **JA**) lists every subtitle track the video has; pick one. Manapua picks a track automatically: your Subtitle language from Settings if the video has it, otherwise the site's own default track, otherwise a human-made track over an auto-generated one.
 
    ![Manapua's subtitles over a YouTube video, with the JA track button, the 字 button and the green Mine button next to the player controls](assets/guide/1-watch.jpg)
-2. When you want a word, click the green **Mine** button on the video, or press **Alt+K**. The button appears and fades with the player's own controls. 
+2. When you want a word, click the green **Mine** button on the video, or press **Alt+K**. The button appears and fades with the player's own controls. On **YouTube Shorts** the buttons stay in a column to the left of the video instead, and Mine is a round green **+**. Shorts subtitles have their own settings, with no background box by default.
 3. **Select the sentence.** The line you last hovered with Yomitan's scan key held (Shift, Ctrl, Alt or Meta), or else the line at the playhead, is pre-selected. Drag the blue handles to grow or shrink the selection, or tap a line to select it. Click **Confirm sentence**.
 
    ![The Select the sentence step: two transcript lines highlighted between blue handles](assets/guide/2-select.png)

@@ -264,6 +264,19 @@
       <div class="row toggle"><span class="name">Subtitle background</span><input type="checkbox" id="overlayBackground" aria-label="Subtitle background"></div>
       <div class="row"><span class="name">Background opacity (%)</span><input type="number" id="overlayBackgroundOpacity" min="0" max="100" step="5" aria-label="Background opacity (%)"></div>
     </section>
+
+    <section>
+      <h2>YouTube Shorts subtitles</h2>
+      <div class="row">
+        <span class="name">Overlay text size<span class="hint">Shorts are narrow, so text is sized to the video's width.</span></span>
+        <input type="number" id="shortsOverlayScale" min="0.5" max="2.5" step="0.1" aria-label="Shorts overlay text size">
+      </div>
+      <div class="row toggle">
+        <span class="name">Subtitle background<span class="hint">Off by default so less of the video is covered. Without it the text gets a dark outline.</span></span>
+        <input type="checkbox" id="shortsOverlayBackground" aria-label="Shorts subtitle background">
+      </div>
+      <div class="row"><span class="name">Background opacity (%)</span><input type="number" id="shortsOverlayBackgroundOpacity" min="0" max="100" step="5" aria-label="Shorts background opacity (%)"></div>
+    </section>
   </main>
 
   <footer>

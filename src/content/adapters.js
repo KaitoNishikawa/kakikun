@@ -10,6 +10,7 @@
  *                 client y), used to mirror the player's controls (Mine button) and lift the subtitles above
  *                 them. fabTop, if given, is where the Mine button must stay above instead (other player
  *                 buttons over the bar); fabAvoid lists client rects the Mine button must move left of.
+ * Optional: playerEl(), fabAboveControls, subsBottom, and shorts (YouTube Shorts layout, see below).
  */
 
 /** Visibility of an element including faded ancestors: { found, visible, top }. */
@@ -25,6 +26,23 @@ MP.controlsState = function controlsState(el) {
     if (opacity < 0.5) return { found: true, visible: false, top: null };
   }
   return { found: true, visible: true, top: rect.top };
+};
+
+/**
+ * The YouTube Shorts player on screen. Shorts pages can hold several players (and the regular watch page's
+ * #movie_player stays in the DOM, hidden, after visiting one), so pick the one with the most visible area.
+ */
+MP.youtubeShortsPlayer = function youtubeShortsPlayer() {
+  let best = null;
+  let bestArea = 0;
+  for (const p of document.querySelectorAll('ytd-shorts .html5-video-player, #shorts-player')) {
+    const r = p.getBoundingClientRect();
+    const w = Math.min(r.right, innerWidth) - Math.max(r.left, 0);
+    const h = Math.min(r.bottom, innerHeight) - Math.max(r.top, 0);
+    const area = w > 0 && h > 0 ? w * h : 0;
+    if (area > bestArea) { best = p; bestArea = area; }
+  }
+  return best;
 };
 
 MP.adapters = {
@@ -67,20 +85,36 @@ MP.adapters = {
 
   youtube: {
     name: 'youtube',
+
+    /**
+     * True on YouTube Shorts: a narrow portrait player whose controls never fade. ui.js then puts the Mine
+     * buttons in a column left of the video, sizes subtitles by the video's width, and uses the Shorts
+     * subtitle settings.
+     */
+    get shorts() { return location.pathname.startsWith('/shorts/'); },
+
     // The Mine button sits just above the progress bar (or above the fullscreen quick-action buttons).
-    fabAboveControls: true,
+    get fabAboveControls() { return !this.shorts; },
+
     // Subtitle gap above the video's bottom edge (fraction of video height) while the controls are hidden,
-    // matching where YouTube's own captions sit. Netflix uses the default in ui.js.
-    subsBottom: 0.03,
+    // matching where YouTube's own captions sit; on Shorts, clear of the progress bar along the bottom.
+    // Netflix uses the default in ui.js.
+    get subsBottom() { return this.shorts ? 0.05 : 0.03; },
 
     /** The whole player box (wider than the video for portrait videos); the Mine button sits in its corner. */
-    playerEl() { return document.getElementById('movie_player'); },
+    playerEl() { return this.shorts ? MP.youtubeShortsPlayer() : document.getElementById('movie_player'); },
 
-    /** True on a YouTube watch page. */
-    isWatchPage() { return location.pathname === '/watch'; },
+    /** True on a YouTube watch page or a Short. */
+    isWatchPage() { return location.pathname === '/watch' || this.shorts; },
 
-    /** The main YouTube <video> element. */
-    getVideo() { return document.querySelector('#movie_player video') || document.querySelector('video'); },
+    /** The playing YouTube <video> element (the on-screen Short's on Shorts pages). */
+    getVideo() {
+      if (this.shorts) {
+        const p = MP.youtubeShortsPlayer();
+        return p && p.querySelector('video');
+      }
+      return document.querySelector('#movie_player video') || document.querySelector('video');
+    },
 
     /** Player info and caption tracks from the page script. */
     info() { return MP.pageCall('info', {}, 5000); },
@@ -95,9 +129,11 @@ MP.adapters = {
      * YouTube marks hidden controls with .ytp-autohide on the player. In fullscreen YouTube also shows a row
      * of quick actions (like, dislike, comment, share) above the progress bar's right end, so the Mine
      * button goes above those. Some channels put a round watermark (their logo, with a Subscribe button on
-     * hover) in the bottom-right corner; the Mine button moves left of it.
+     * hover) in the bottom-right corner; the Mine button moves left of it. Shorts' controls don't fade, so
+     * there they always count as showing (and the Mine buttons sit outside the video anyway).
      */
     controls() {
+      if (this.shorts) return { found: true, visible: true, top: null };
       const p = document.getElementById('movie_player');
       const bar = p && (p.querySelector('.ytp-progress-bar-container') || p.querySelector('.ytp-chrome-bottom'));
       if (!bar) return { found: false, visible: false, top: null };
