@@ -604,37 +604,60 @@ MP.App = class App {
     if (!onPage || !cues.length || this.open || !this.overlayOn) {
       if (this._lastOverlayKey !== '') { this.ovWindow.replaceChildren(); this._lastOverlayKey = ''; }
     } else {
-      const active = MP.subs.visibleAt(cues, video.currentTime);
-      const key = active.join(',');
+      const shown = MP.subs.shownAt(cues, video.currentTime);
+      const key = shown.map((s) => `${s.i}.${s.from}`).join(',');
       if (key !== this._lastOverlayKey) {
         this._lastOverlayKey = key;
-        this._renderOverlayCues(active, cues);
+        this._renderOverlayCues(shown, cues);
       }
     }
     if (onPage) this._positionOnVideo(video, controls);
   }
 
   /**
-   * Show the given cues in the caption window. When a line stays on screen (rolling captions), animate it
-   * like YouTube: the dark boxes stay put and only the text scrolls up inside the window, which clips it, so
-   * the new line rises in from the bottom edge and the old top line leaves through the top edge. With nothing
-   * in common (a seek, a fresh line), the swap is instant.
+   * Show the given cues ([{ i, from }] from `MP.subs.shownAt`: each cue's lines from `from` on) in the caption
+   * window. When a line stays on screen (rolling captions), animate it like YouTube: the dark boxes stay put and
+   * only the text scrolls up inside the window, which clips it, so the new line rises in from the bottom edge and
+   * the old top line (a whole cue, or the top line of one) leaves through the top edge. With nothing in common
+   * (a seek, a fresh line), the swap is instant.
    */
-  _renderOverlayCues(active, cues) {
+  _renderOverlayCues(shown, cues) {
     const win = this._applyLang(this.ovWindow);
     const textOf = (n) => n.querySelector('.mp-ov-text');
     const old = new Map([...win.querySelectorAll(':scope > .mp-ov-cue[data-cue]')].map((n) => [+n.dataset.cue, n]));
-    const animate = active.some((i) => old.has(i)) && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const animate = shown.some((s) => old.has(s.i)) && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (!animate) {
-      win.replaceChildren(...active.map((i) => this._overlayCueEl(i, cues)));
+      win.replaceChildren(...shown.map((s) => this._overlayCueEl(s.i, s.from, cues)));
       return;
     }
-    // Where each line's text is now (mid-scroll positions included, so a quick second scroll stays smooth).
+    // Where each line is now (mid-scroll positions included, so a quick second scroll stays smooth).
     const before = new Map();
-    for (const [i, n] of old) before.set(i, textOf(n).getBoundingClientRect());
-    const leaving = [...old].filter(([i]) => !active.includes(i));
-    for (const [, n] of leaving) n.remove();
-    const nodes = active.map((i) => old.get(i) || this._overlayCueEl(i, cues));
+    for (const n of old.values()) {
+      for (const l of textOf(n).children) before.set(l.dataset.key, l.getBoundingClientRect());
+    }
+    // Departing lines: every line of a cue no longer shown, and the top lines a kept cue scrolled out.
+    const from = new Map(shown.map((s) => [s.i, s.from]));
+    const leaving = [];
+    for (const [i, n] of old) {
+      const lines = [...textOf(n).children];
+      if (!from.has(i)) {
+        leaving.push(lines);
+        n.remove();
+        continue;
+      }
+      const was = +n.dataset.from;
+      const now = from.get(i);
+      if (now > was) {
+        const gone = lines.filter((l) => +l.dataset.line < now);
+        gone.forEach((l) => l.remove());
+        leaving.push(gone);
+      } else if (now < was) {
+        // Earlier lines are back (a newer line went away): rebuild. Rare, and nothing needs to scroll out.
+        textOf(n).replaceChildren(...this._overlayLines(i, now, cues));
+      }
+      n.dataset.from = now;
+    }
+    const nodes = shown.map((s) => old.get(s.i) || this._overlayCueEl(s.i, s.from, cues));
     win.append(...nodes);
     for (const n of nodes) textOf(n).getAnimations().forEach((a) => a.cancel());
 
@@ -642,19 +665,19 @@ MP.App = class App {
     const easing = 'cubic-bezier(0.4, 0, 0.2, 1)'; // gentle ease-in-out: starts and settles softly
     // One scroll distance for all text: how far the first kept line moved. Kept, new and departing text all
     // travel exactly that far on the same curve, so it scrolls as one piece.
-    const anchor = nodes.find((n) => before.has(+n.dataset.cue));
-    const shift = before.get(+anchor.dataset.cue).top - textOf(anchor).getBoundingClientRect().top;
+    const anchor = nodes.flatMap((n) => [...textOf(n).children]).find((l) => before.has(l.dataset.key));
+    if (!anchor) return;
+    const shift = before.get(anchor.dataset.key).top - anchor.getBoundingClientRect().top;
     if (Math.abs(shift) < 0.5) return;
     for (const n of nodes) {
       textOf(n).animate([{ transform: `translateY(${shift}px)` }, { transform: 'none' }], { duration: ms, easing });
     }
     // Departing text (no box): left at its old spot and scrolled up out through the window's top edge.
     const winRect = win.getBoundingClientRect();
-    for (const [i, n] of leaving) {
-      const r = before.get(i);
-      const t = textOf(n);
-      t.getAnimations().forEach((a) => a.cancel());
-      t.classList.add('mp-ov-ghost');
+    for (const lines of leaving) {
+      if (!lines.length) continue;
+      const r = before.get(lines[0].dataset.key);
+      const t = MP.el('div', { className: 'mp-ov-text mp-ov-ghost' }, lines);
       Object.assign(t.style, { left: `${r.left - winRect.left}px`, top: `${r.top - winRect.top}px`, width: `${r.width}px` });
       win.append(t);
       t.animate([{ transform: 'none' }, { transform: `translateY(${-shift}px)` }], { duration: ms, easing })
@@ -664,12 +687,19 @@ MP.App = class App {
 
   /**
    * One overlay cue: a box (the static dark background, tagged with the cue index for Shift-hover and mining)
-   * around a text block that scrolls.
+   * around a text block that scrolls, holding the cue's lines from `from` on.
    */
-  _overlayCueEl(i, cues) {
-    return MP.el('div', { className: 'mp-ov-cue', 'data-cue': i }, [
-      MP.el('div', { className: 'mp-ov-text' }, cues[i].lines.map((line) => MP.el('div', { className: 'mp-ov-line', text: line }))),
+  _overlayCueEl(i, from, cues) {
+    return MP.el('div', { className: 'mp-ov-cue', 'data-cue': i, 'data-from': from }, [
+      MP.el('div', { className: 'mp-ov-text' }, this._overlayLines(i, from, cues)),
     ]);
+  }
+
+  /** Line elements for cue i from line `from` on, each tagged with its line number and a cue:line key. */
+  _overlayLines(i, from, cues) {
+    return cues[i].lines.slice(from).map((line, k) => MP.el('div', {
+      className: 'mp-ov-line', text: line, 'data-line': from + k, 'data-key': `${i}:${from + k}`,
+    }));
   }
 
   /**

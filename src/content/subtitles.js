@@ -21,6 +21,12 @@ MP.subs.isRtl = function isRtl(lang) {
 // Set by parseAny for the duration of one (synchronous) parse: keep direction marks for RTL tracks.
 let mpKeepBidi = false;
 
+/** Languages written without spaces between words (by primary subtag). */
+const MP_NO_SPACE_LANGS = new Set(['ja', 'zh', 'yue', 'th', 'lo', 'my', 'km']);
+
+// Set by parseAny for the duration of one parse: the track's language is written without spaces.
+let mpNoSpaces = false;
+
 /**
  * Tidy a subtitle line: drop zero-width characters and collapse whitespace. Invisible direction marks are
  * dropped too (Netflix sprinkles them into Japanese subtitles), except when `keepBidi` is set: right-to-left
@@ -34,11 +40,11 @@ MP.subs.cleanLine = function cleanLine(s, keepBidi = false) {
     .trim();
 };
 
-/** Build a cue from timing and raw lines; returns null if it has no text. */
-function mpMakeCue(start, end, rawLines) {
+/** Build a cue from timing and raw lines, joining the lines with `joiner`; returns null if it has no text. */
+function mpMakeCue(start, end, rawLines, joiner = ' ') {
   const lines = rawLines.map((l) => MP.subs.cleanLine(l, mpKeepBidi)).filter(Boolean);
   if (!lines.length || !(end > start)) return null;
-  return { start, end, lines, text: lines.join(' ') };
+  return { start, end, lines, text: lines.join(joiner) };
 }
 
 /** Sort cues and drop exact duplicates (same time + text). */
@@ -159,17 +165,59 @@ MP.subs.parseVtt = function parseVtt(text) {
   return mpFinish(cues);
 };
 
-/** Parse YouTube json3 captions. isAuto: auto-generated captions overlap, so ends are clamped to the next start. */
+/**
+ * The caption windows of a YouTube json3 file, read the way YouTube's player reads them. A window is declared by
+ * an event with an `id`, with a position (wpWinPositions, which holds the row count rcRows) and a style
+ * (wsWinStyles; mhModeHint 2 makes it a roll-up window, which is what auto-captions use). Entries of both tables
+ * can inherit from a parent entry. Returns a Map: window id -> { rollUp, rows }.
+ */
+function mpYtJson3Windows(data) {
+  /** Resolve a json3 table whose entries may name a parent entry (by index) to inherit from. */
+  const table = (list, parentKey) => {
+    const out = [];
+    for (const e of list || []) out.push({ ...(e[parentKey] ? out[e[parentKey]] : null), ...e });
+    return out;
+  };
+  const positions = table(data.wpWinPositions, 'wpParentId');
+  const styles = table(data.wsWinStyles, 'wsParentId');
+  const windows = new Map();
+  for (const ev of data.events || []) {
+    if (!ev.id) continue;
+    const pos = (ev.wpWinPosId && positions[ev.wpWinPosId]) || {};
+    const style = (ev.wsWinStyleId && styles[ev.wsWinStyleId]) || {};
+    // Vertical text swaps rows and columns, as in YouTube's player.
+    const vertical = style.pdPrintDir === 2 || style.pdPrintDir === 3;
+    const rows = vertical ? (ev.ccColCount ?? pos.ccCols) : (ev.rcRowCount ?? pos.rcRows);
+    windows.set(String(ev.id), { rollUp: style.mhModeHint === 2, rows: rows > 0 ? rows : 0 });
+  }
+  return windows;
+}
+
+/**
+ * Parse YouTube json3 captions. isAuto: auto-generated captions overlap, so ends are clamped to the next start.
+ * A cue from a roll-up window with a row limit gets `win` (the window's id) and `rows` (the limit), which
+ * `shownAt` uses to show only that window's newest rows, as YouTube does.
+ */
 MP.subs.parseYtJson3 = function parseYtJson3(text, isAuto) {
   const data = JSON.parse(text);
+  const windows = mpYtJson3Windows(data);
   const cues = [];
+  let anon = 0;
   for (const ev of data.events || []) {
-    if (!ev.segs || ev.aAppend) continue;
-    const raw = ev.segs.map((s) => s.utf8 || '').join('');
+    if (ev.id || !ev.segs || ev.aAppend) continue; // window declarations; appended line breaks
+    const winId = ev.wWinId ? String(ev.wWinId) : `_${anon++}`; // no window: YouTube makes a fresh one
+    const win = windows.get(winId) || { rollUp: false, rows: 0 };
+    // A roll-up window ignores a bare "\n" segment unless it opens the event, as YouTube's player does.
+    const segs = win.rollUp ? ev.segs.filter((s, k) => k === 0 || s.utf8 !== '\n') : ev.segs;
+    const raw = segs.map((s) => s.utf8 || '').join('');
     const start = (ev.tStartMs || 0) / 1000;
     const end = start + (ev.dDurationMs || 0) / 1000;
-    const cue = mpMakeCue(start, end, raw.split('\n'));
-    if (cue) cues.push(cue);
+    // A roll-up window's rows are just where the text wrapped (in Japanese often mid-word), so in a language
+    // written without spaces they join with nothing.
+    const cue = mpMakeCue(start, end, raw.split('\n'), win.rollUp && mpNoSpaces ? '' : ' ');
+    if (!cue) continue;
+    if (win.rollUp && win.rows) Object.assign(cue, { win: winId, rows: win.rows });
+    cues.push(cue);
   }
   return mpTrimRolling(mpFinish(cues), isAuto);
 };
@@ -177,7 +225,8 @@ MP.subs.parseYtJson3 = function parseYtJson3(text, isAuto) {
 /**
  * YouTube auto-captions roll: each line stays on screen while the next one appears beneath it. For selecting
  * and recording, a line ends where the next begins (`end`); `showEnd` keeps the original end so the overlay
- * can still show two lines at once like YouTube does (a word split across lines stays readable).
+ * can still show earlier lines like YouTube does (a word split across lines stays readable). How many lines a
+ * roll-up window shows at once is up to its row limit (see `shownAt`), not the cues' timing.
  */
 function mpTrimRolling(out, isAuto) {
   if (!isAuto) return out;
@@ -207,6 +256,7 @@ MP.subs.parseYtSrv3 = function parseYtSrv3(text, isAuto) {
 MP.subs.parseAny = function parseAny(text, { isAuto = false, lang = '' } = {}) {
   const t = text.trimStart();
   mpKeepBidi = MP.subs.isRtl(lang);
+  mpNoSpaces = MP_NO_SPACE_LANGS.has(String(lang || '').toLowerCase().split('-')[0]);
   try {
     if (t.startsWith('{')) return MP.subs.parseYtJson3(t, isAuto);
     if (t.startsWith('WEBVTT')) return MP.subs.parseVtt(t);
@@ -217,6 +267,7 @@ MP.subs.parseAny = function parseAny(text, { isAuto = false, lang = '' } = {}) {
     throw new Error('Unknown subtitle format');
   } finally {
     mpKeepBidi = false;
+    mpNoSpaces = false;
   }
 };
 
@@ -246,6 +297,29 @@ MP.subs.visibleAt = function visibleAt(cues, t) {
   const out = [];
   for (let i = MP.subs.cueAt(cues, t); i >= 0 && t - cues[i].start < 30; i--) {
     if ((cues[i].showEnd || cues[i].end) > t) out.unshift(i);
+  }
+  return out;
+};
+
+/**
+ * What the overlay shows at time t: the visible cues, except that a roll-up window with a row limit (YouTube's
+ * auto-captions) shows only its newest `rows` lines. YouTube's player scrolls older rows out of such a window
+ * however long their cues last; other windows show everything that is visible. Returns [{ i, from }]: a cue
+ * index and the first of its lines to show.
+ */
+MP.subs.shownAt = function shownAt(cues, t) {
+  const visible = MP.subs.visibleAt(cues, t);
+  const used = new Map(); // window -> lines already shown, counting from the newest cue
+  const out = [];
+  for (let k = visible.length - 1; k >= 0; k--) {
+    const i = visible[k];
+    const c = cues[i];
+    if (!c.rows) { out.unshift({ i, from: 0 }); continue; }
+    const room = c.rows - (used.get(c.win) || 0);
+    if (room <= 0) continue;
+    const from = Math.max(0, c.lines.length - room);
+    used.set(c.win, (used.get(c.win) || 0) + c.lines.length - from);
+    out.unshift({ i, from });
   }
   return out;
 };
