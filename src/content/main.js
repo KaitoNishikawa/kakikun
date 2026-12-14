@@ -1,17 +1,17 @@
-/* manapua bootstrap: load settings, start the UI and media polling. */
-/* global MP, chrome, manapuaLoadSettings, manapuaSaveSettings */
+/* kakikun bootstrap: load settings, start the UI and media polling. */
+/* global MP, chrome, kakikunLoadSettings, kakikunSaveSettings */
 'use strict';
 
 /** Persist a partial settings change. */
 MP.saveSetting = function saveSetting(partial) {
-  manapuaSaveSettings(partial).catch(() => {});
+  kakikunSaveSettings(partial).catch(() => {});
 };
 
-/** Start manapua on this page. */
-async function manapuaMain() {
+/** Start kakikun on this page. */
+async function kakikunMain() {
   const adapter = MP.currentAdapter();
   if (!adapter) return;
-  const settings = await manapuaLoadSettings();
+  const settings = await kakikunLoadSettings();
   const app = new MP.App(adapter, settings);
   MP.app = app;
 
@@ -21,7 +21,7 @@ async function manapuaMain() {
   });
 
   chrome.storage.onChanged.addListener(async (changes, area) => {
-    if (area === 'sync') app.onSettingsChanged(await manapuaLoadSettings());
+    if (area === 'sync') app.onSettingsChanged(await kakikunLoadSettings());
   });
 
   /** Poll the player for title/track/DRM changes every 1.5 s. */
@@ -32,4 +32,4 @@ async function manapuaMain() {
   pollMedia();
 }
 
-manapuaMain();
+kakikunMain();

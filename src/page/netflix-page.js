@@ -1,5 +1,5 @@
 /* Runs in Netflix's page world: talks to Netflix's player API (seek/play/pause, subtitle track URLs).
- * The isolated content script calls it with 'manapua:page-request' events carrying JSON strings. */
+ * The isolated content script calls it with 'kakikun:page-request' events carrying JSON strings. */
 (() => {
   'use strict';
 
@@ -26,7 +26,7 @@
   try {
     const origCreate = MediaKeySystemAccess.prototype.createMediaKeys;
     /** Remember which access produced each MediaKeys object. */
-    MediaKeySystemAccess.prototype.createMediaKeys = function manapuaCreateMediaKeys() {
+    MediaKeySystemAccess.prototype.createMediaKeys = function kakikunCreateMediaKeys() {
       const access = this;
       return origCreate.apply(this, arguments).then((mk) => {
         try { accessInfo.set(mk, describeAccess(access)); } catch (e) { /* ignore */ }
@@ -35,7 +35,7 @@
     };
     const origSet = HTMLMediaElement.prototype.setMediaKeys;
     /** Record the DRM in use when Netflix attaches keys to a <video>. */
-    HTMLMediaElement.prototype.setMediaKeys = function manapuaSetMediaKeys(mk) {
+    HTMLMediaElement.prototype.setMediaKeys = function kakikunSetMediaKeys(mk) {
       if (mk && accessInfo.has(mk)) currentDrm = accessInfo.get(mk);
       return origSet.apply(this, arguments);
     };
@@ -171,11 +171,11 @@
     pause() { const p = player(); if (p) p.pause(); return true; },
   };
 
-  document.addEventListener('manapua:page-request', async (e) => {
+  document.addEventListener('kakikun:page-request', async (e) => {
     let req;
     try { req = JSON.parse(e.detail); } catch (err) { return; }
     /** Send the result of this request back to the isolated world. */
-    const reply = (payload) => document.dispatchEvent(new CustomEvent('manapua:page-response', {
+    const reply = (payload) => document.dispatchEvent(new CustomEvent('kakikun:page-response', {
       detail: JSON.stringify({ id: req.id, ...payload }),
     }));
     const fn = handlers[req.method];

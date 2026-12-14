@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <!-- Kakikun (かき = oyster), grey sample: a rough grey oyster, lid tipped back, a smiling oyster inside.
+       No hinge part: the lid's back curls down into the bottom shell. Outline width 7; small renders thicken it. -->
+  <!-- lid: dark outside showing at the edge, pale inside; tipped up on the back of the shell -->
+  <g transform="rotate(-8 18 76) translate(18 76) scale(0.9) translate(-18 -76)">
+  <path d="M20 74 C 10 60, 16 38, 34 28 Q 48 16 70 16 Q 90 11 104 21 Q 117 29 112 40 Q 119 50 108 56
+           C 96 62, 78 62, 64 63 C 46 64, 30 68, 20 74 Z"
+        fill="#63676C" stroke="#2E3034" stroke-width="7" stroke-linejoin="round"/>
+  <path d="M26 67 C 20 54, 26 40, 40 32 Q 54 22 72 22 Q 90 19 100 27 Q 108 33 104 42 Q 109 50 100 54
+           C 88 58, 74 58, 62 59 C 46 60, 34 62, 26 67 Z" fill="#DDDFDB"/>
+  <ellipse cx="62" cy="42" rx="20" ry="9" transform="rotate(-12 62 42)" fill="#EEEFEB"/>
+  <path d="M95 28 Q 101 33 100 41" fill="none" stroke="#FFFFFF" stroke-width="3.5" stroke-linecap="round"/>
+  </g>
+  <!-- bottom shell's pale inside -->
+  <path d="M18 76 C 26 66, 48 62, 70 62 C 92 60, 112 64, 118 72 C 122 78, 116 84, 108 86
+           C 92 92, 60 94, 40 90 C 26 88, 14 84, 18 76 Z"
+        fill="#F2F2EC" stroke="#2E3034" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M28 78 C 36 70, 56 67, 72 67 C 92 66, 106 70, 109 76 C 104 83, 88 87, 66 87 C 46 87, 32 84, 28 78 Z"
+        fill="#C9CCC9"/>
+  <!-- the oyster: frilly mantle and a round little body -->
+  <path d="M38 82 C 36 74, 50 72, 66 72 C 82 72, 96 74, 94 82 C 92 88, 80 90, 66 90 C 52 90, 40 88, 38 82 Z"
+        fill="#C9945E" stroke="#2E3034" stroke-width="3.5" stroke-linejoin="round"/>
+  <path d="M47 80 C 46 70, 56 65, 66 65 C 77 65, 86 70, 85 80 C 85 87, 76 90, 66 90 C 55 90, 47 87, 47 80 Z"
+        fill="#EDBD84" stroke="#2E3034" stroke-width="3.5" stroke-linejoin="round"/>
+  <circle cx="59" cy="76" r="2.8" fill="#2E3034"/>
+  <circle cx="73" cy="76" r="2.8" fill="#2E3034"/>
+  <path d="M62.5 80 Q 66 80.6 69.5 80 Q 68.5 85 66 85 Q 63.5 85 62.5 80 Z" fill="#7A2F2F" stroke="#2E3034" stroke-width="1.6" stroke-linejoin="round"/>
+  <ellipse cx="54" cy="81" rx="3" ry="1.8" fill="#F2A3A3"/>
+  <ellipse cx="78" cy="81" rx="3" ry="1.8" fill="#F2A3A3"/>
+  <!-- bottom shell: rough dark outside below the front lip, curling up at the back to meet the lid -->
+  <path d="M18 76 C 14 84, 26 88, 40 90 C 60 94, 92 92, 108 86 C 116 84, 122 78, 118 72
+           Q 126 84 118 94 Q 110 106 94 106 Q 80 112 64 110 Q 46 112 34 106 Q 16 100 13 88
+           C 12 82, 14 78, 18 76 Z"
+        fill="#63676C" stroke="#2E3034" stroke-width="7" stroke-linejoin="round"/>
+  <path d="M30 99 Q 44 104 58 101 Q 72 106 86 101 Q 100 102 110 94" fill="none" stroke="#4C5055" stroke-width="3.5" stroke-linecap="round"/>
+</svg>

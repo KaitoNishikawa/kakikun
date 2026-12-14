@@ -1,4 +1,4 @@
-/* Welcome page, opened once when Manapua is installed. */
+/* Welcome page, opened once when Kakikun is installed. */
 'use strict';
 
 // TODO: replace with the real video guide once it's published.

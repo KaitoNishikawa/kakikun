@@ -1,13 +1,13 @@
-/* manapua UI: subtitle overlay (Yomitan-scannable), the on-video "Mine" button, and the 3-step mining popup:
+/* kakikun UI: subtitle overlay (Yomitan-scannable), the on-video "Mine" button, and the 3-step mining popup:
  *   1. select the sentence (iOS-style handles) -> isolate it and make the card with Yomitan
  *   2. record and edit the audio
  *   3. preview the card fields and save */
-/* global MP, CSS, Highlight, manapuaSetupError */
+/* global MP, CSS, Highlight, kakikunSetupError */
 'use strict';
 
 const MP_HOVER_TTL = 120000; // a Shift-hovered overlay line counts as "the word's line" for 2 minutes
 const MP_FAB_IDLE = 2500; // fallback only: hide the Mine button this long after the cursor stops moving
-const MP_OVERLAY_KEY = 'manapua.overlayOn'; // this tab's 字 switch, in the page's sessionStorage (per tab)
+const MP_OVERLAY_KEY = 'kakikun.overlayOn'; // this tab's 字 switch, in the page's sessionStorage (per tab)
 /** The three user-facing steps and which internal steps belong to each. */
 const MP_STAGES = [
   { label: 'Sentence', steps: ['select', 'card'] },
@@ -86,7 +86,7 @@ MP.App = class App {
     MP.capture.getVideo = () => this.adapter.getVideo();
     this.watcher = new MP.anki.Watcher({
       getSettings: () => this.settings,
-      shouldPoll: () => !document.hidden && this.open && this.step === 'card' && !manapuaSetupError(this.settings),
+      shouldPoll: () => !document.hidden && this.open && this.step === 'card' && !kakikunSetupError(this.settings),
       onNewNote: (id) => this.onNewNote(id),
       onStatus: (ok, err) => this.setAnkiStatus(ok, err),
     });
@@ -180,7 +180,7 @@ MP.App = class App {
   }
 
   /**
-   * The toolbar popup's On/Off switch: off hides everything Manapua adds to the page. Also applies the
+   * The toolbar popup's On/Off switch: off hides everything Kakikun adds to the page. Also applies the
    * subtitle background settings (on/off and opacity).
    */
   _applyEnabled() {
@@ -214,7 +214,7 @@ MP.App = class App {
 
   /** Global listeners: event isolation from the player, cursor tracking, fullscreen, overlay hover. */
   _bindGlobal() {
-    // Keep keys/clicks inside manapua from reaching Netflix/YouTube's shortcuts and play/pause handlers.
+    // Keep keys/clicks inside kakikun from reaching Netflix/YouTube's shortcuts and play/pause handlers.
     for (const type of ['keydown', 'keyup', 'keypress', 'click', 'dblclick', 'mouseup', 'pointerup', 'wheel']) {
       this.root.addEventListener(type, (e) => e.stopPropagation());
     }
@@ -227,12 +227,12 @@ MP.App = class App {
     // Called from early.js's window capture listener, which runs before the site's own key listeners.
     // Modifier keys pass through so Yomitan's Shift scanning keeps working; typing in our fields still works
     // because stopping propagation doesn't block the default action.
-    globalThis.manapuaKeyHandler = (e) => {
+    globalThis.kakikunKeyHandler = (e) => {
       if (!this.open || this.minimized || !this.settings.enabled) return; // minimized: keys go to the player
-      // Releases (keyup/keypress) only need hiding from the site; Manapua acts on keydown.
+      // Releases (keyup/keypress) only need hiding from the site; Kakikun acts on keydown.
       if (e.type !== 'keydown') {
         if (!['Shift', 'Control', 'Alt', 'Meta'].includes(e.key)) e.stopImmediatePropagation();
-        // Space is a Manapua shortcut on the Record/Edit pages: don't let its release click a focused button.
+        // Space is a Kakikun shortcut on the Record/Edit pages: don't let its release click a focused button.
         if (e.key === ' ' && (this.step === 'record' || this.step === 'edit') && !this._isTyping(e)) e.preventDefault();
         return;
       }
@@ -339,7 +339,7 @@ MP.App = class App {
 
   /**
    * Close, asking first if a card was created but not finished. Only for cards made during this session: an
-   * existing card the user picked was there before, so Manapua never offers to delete it.
+   * existing card the user picked was there before, so Kakikun never offers to delete it.
    */
   requestClose() {
     if (this.note && this.noteSource === 'new' && this.step !== 'done') {
@@ -363,7 +363,7 @@ MP.App = class App {
     this._renderDialog();
     if (this.rec && this.rec.editor) this.rec.editor.stop();
     if (this.preview && this.preview.stop) this.preview.stop();
-    if (window.CSS && CSS.highlights) CSS.highlights.delete('manapua-sel');
+    if (window.CSS && CSS.highlights) CSS.highlights.delete('kakikun-sel');
     if (document.activeElement && this.root.contains(document.activeElement)) document.activeElement.blur();
   }
 
@@ -483,7 +483,7 @@ MP.App = class App {
     const imageOnly = info.tracks.some((t) => t.isImageBased);
     const error = imageOnly
       ? 'This title\'s subtitles are images, which can\'t be read as text.'
-      : 'This title has no subtitles Manapua can read.';
+      : 'This title has no subtitles Kakikun can read.';
     if (this.media.error !== error) {
       this.media.status = 'error';
       this.media.error = error;
@@ -559,7 +559,7 @@ MP.App = class App {
   }
 
   /**
-   * Turn Manapua's subtitle overlay on/off in this tab only (other tabs keep theirs). The site's own subtitles
+   * Turn Kakikun's subtitle overlay on/off in this tab only (other tabs keep theirs). The site's own subtitles
    * are never touched: they're the user's to turn on or off. Also saved as the starting state for later tabs.
    */
   toggleOverlay() {
@@ -575,7 +575,7 @@ MP.App = class App {
   _renderSubsToggle() {
     const on = this.overlayOn;
     this.subsToggle.classList.toggle('mp-off', !on);
-    this.subsToggle.title = on ? 'Hide Manapua subtitles' : 'Show Manapua subtitles';
+    this.subsToggle.title = on ? 'Hide Kakikun subtitles' : 'Show Kakikun subtitles';
   }
 
   /** Open or close (or force with `open`) the subtitle track menu on the video. */
@@ -1005,7 +1005,7 @@ MP.App = class App {
     this.hStart.hidden = !visible;
     this.hEnd.hidden = !visible;
     if (!visible) {
-      if (window.CSS && CSS.highlights) CSS.highlights.delete('manapua-sel');
+      if (window.CSS && CSS.highlights) CSS.highlights.delete('kakikun-sel');
       return;
     }
     if (window.Highlight && CSS.highlights) {
@@ -1018,7 +1018,7 @@ MP.App = class App {
         r.setEnd(tn, i === this.sel.e ? this.sel.eo : tn.length);
         hl.add(r);
       }
-      CSS.highlights.set('manapua-sel', hl);
+      CSS.highlights.set('kakikun-sel', hl);
     }
     const t = this.transcript;
     const tr = t.getBoundingClientRect();
@@ -1375,7 +1375,7 @@ MP.App = class App {
         this.preview = {
           mp3,
           mp3Buffer: await MP.decodeAudio(mp3),
-          filename: `manapua_${Date.now()}.mp3`,
+          filename: `kakikun_${Date.now()}.mp3`,
           sentence: this._finalSentence(),
           stop: null,
         };
@@ -1579,7 +1579,7 @@ MP.App = class App {
         el('li', {}, ['Hold your Yomitan scan key (', el('kbd', { text: 'Shift' }), ' by default) and hover the word you want to learn.']),
         el('li', {}, ['Click ', el('kbd', { text: '＋' }), ' in the Yomitan popup.']),
       ]));
-      const setupError = manapuaSetupError(this.settings);
+      const setupError = kakikunSetupError(this.settings);
       if (setupError) {
         // Without a deck and field names there's nothing to watch or write to.
         parts.push(el('div', { className: 'mp-banner mp-banner-red', text: setupError }));
@@ -1698,7 +1698,7 @@ MP.App = class App {
     ]));
     if (blockedTab) {
       parts.push(el('div', { className: 'mp-banner mp-banner-blue' }, [
-        'Press ', el('kbd', { text: 'Alt+K' }), ' (or click the Manapua icon in the toolbar) once so Manapua can hear this tab.',
+        'Press ', el('kbd', { text: 'Alt+K' }), ' (or click the Kakikun icon in the toolbar) once so Kakikun can hear this tab.',
       ]));
     } else if (mode === 'system' && !MP.capture.systemLive()) {
       parts.push(el('div', { className: 'mp-hint', text: 'Chrome will ask to share your screen: pick "Entire screen" and turn on "Share system audio".' }));

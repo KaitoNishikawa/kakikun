@@ -1,5 +1,5 @@
-/* manapua options page. */
-/* global chrome, MANAPUA_DEFAULTS, MANAPUA_REQUIRED, manapuaLoadSettings, manapuaSaveSettings, manapuaSetupError */
+/* kakikun options page. */
+/* global chrome, KAKIKUN_DEFAULTS, KAKIKUN_REQUIRED, kakikunLoadSettings, kakikunSaveSettings, kakikunSetupError */
 'use strict';
 
 /** The form's values as last loaded or saved (JSON of readForm()), to tell when there are unsaved edits. */
@@ -7,8 +7,8 @@ let savedSnapshot = null;
 
 /** Fill the form from stored settings. */
 async function loadForm() {
-  const s = await manapuaLoadSettings();
-  for (const [key, def] of Object.entries(MANAPUA_DEFAULTS)) {
+  const s = await kakikunLoadSettings();
+  for (const [key, def] of Object.entries(KAKIKUN_DEFAULTS)) {
     const input = document.getElementById(key);
     if (!input) continue;
     if (typeof def === 'boolean') input.checked = !!s[key];
@@ -45,14 +45,14 @@ function markSaved() {
 
 /** Save the form to storage. */
 async function saveForm() {
-  await manapuaSaveSettings(readForm());
+  await kakikunSaveSettings(readForm());
   markSaved();
 }
 
 /** Read the form into a settings object (numbers parsed, booleans from checkboxes). */
 function readForm() {
   const out = {};
-  for (const [key, def] of Object.entries(MANAPUA_DEFAULTS)) {
+  for (const [key, def] of Object.entries(KAKIKUN_DEFAULTS)) {
     const input = document.getElementById(key);
     if (!input) continue;
     if (typeof def === 'boolean') out[key] = input.checked;
@@ -79,14 +79,14 @@ function anki(action, params = {}) {
 async function testConnection() {
   const out = document.getElementById('testOut');
   out.hidden = false;
-  out.textContent = 'Testing… (Anki may ask you to allow Manapua)';
+  out.textContent = 'Testing… (Anki may ask you to allow Kakikun)';
   await saveForm();
-  const s = await manapuaLoadSettings();
+  const s = await kakikunLoadSettings();
   try {
     const version = await anki('version');
     const decks = await anki('deckNames');
     const lines = [`Connected to AnkiConnect v${version}.`];
-    if (!s.watchDeck) lines.push(`"${MANAPUA_REQUIRED.watchDeck}" is empty. Your decks: ${decks.join(', ')}`);
+    if (!s.watchDeck) lines.push(`"${KAKIKUN_REQUIRED.watchDeck}" is empty. Your decks: ${decks.join(', ')}`);
     else lines.push(decks.includes(s.watchDeck) ? `Deck "${s.watchDeck}" found.` : `Deck "${s.watchDeck}" NOT found. Decks: ${decks.join(', ')}`);
     const ids = s.watchDeck ? await anki('findNotes', { query: `"deck:${s.watchDeck.replace(/"/g, '\\"')}"` }) : [];
     const info = ids.length ? (await anki('notesInfo', { notes: [Math.max(...ids)] }))[0] : null;
@@ -94,10 +94,10 @@ async function testConnection() {
     if (info) lines.push(`Newest note type: "${info.modelName}", fields: ${names.join(', ')}`);
     for (const key of ['sentenceField', 'audioField']) {
       const f = s[key];
-      if (!f) lines.push(`"${MANAPUA_REQUIRED[key]}" is empty.`);
+      if (!f) lines.push(`"${KAKIKUN_REQUIRED[key]}" is empty.`);
       else if (names) lines.push(names.includes(f) ? `Field "${f}" OK.` : `Field "${f}" is NOT on that note type.`);
     }
-    const setupError = manapuaSetupError(s);
+    const setupError = kakikunSetupError(s);
     if (setupError) lines.push('', setupError);
     out.textContent = lines.join('\n');
   } catch (e) {

@@ -1,6 +1,6 @@
 /* Toolbar popup: On/Off switch and links to the settings page and the guide. Opening it on a Netflix tab also turns on
  * tab audio capture there (opening the popup counts as invoking the extension, which tabCapture requires). */
-/* global chrome, manapuaLoadSettings, manapuaSaveSettings */
+/* global chrome, kakikunLoadSettings, kakikunSaveSettings */
 'use strict';
 
 const toggle = document.getElementById('toggle');
@@ -15,14 +15,14 @@ function renderToggle(enabled) {
 
 /** Load the current state, wire up the controls, and arm tab capture on Netflix. */
 async function init() {
-  const settings = await manapuaLoadSettings();
+  const settings = await kakikunLoadSettings();
   let enabled = settings.enabled;
   renderToggle(enabled);
 
   toggle.addEventListener('click', async () => {
     enabled = !enabled;
     renderToggle(enabled);
-    await manapuaSaveSettings({ enabled });
+    await kakikunSaveSettings({ enabled });
   });
 
   document.getElementById('settings').addEventListener('click', () => {

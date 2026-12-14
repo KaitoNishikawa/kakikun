@@ -1,7 +1,7 @@
-/* manapua content styles. Loaded via the manifest so the page's CSP can't block them.
+/* kakikun content styles. Loaded via the manifest so the page's CSP can't block them.
  * Look: light, rounded, chunky "3D" buttons (Duolingo-inspired). */
 
-::highlight(manapua-sel) {
+::highlight(kakikun-sel) {
   background-color: rgba(28, 176, 246, 0.28);
   color: inherit;
 }

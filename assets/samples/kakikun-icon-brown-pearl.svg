@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <!-- Kakikun (かき = oyster): side view, lid tipped open on its hinge at the left, a pearl inside.
+       Outline width 7; small renders thicken it. -->
+  <!-- lid: lumpy outside edge, pearly underside; its back curls down around the hinge -->
+  <path d="M26 88 C 10 84, 6 66, 20 54 C 27 48, 34 45, 40 42 Q 44 32 56 30 Q 64 20 78 20 Q 88 12 100 15 Q 114 12 120 24
+           Q 126 34 118 42 C 112 50, 102 54, 90 58 C 72 64, 44 72, 30 80 Z"
+        fill="#B08467" stroke="#4A2E20" stroke-width="7" stroke-linejoin="round"/>
+  <path d="M22 78 C 20 66, 36 54, 50 46 C 62 38, 80 30, 98 27 C 110 26, 116 32, 112 40
+           C 108 46, 98 51, 88 54 C 70 60, 46 68, 22 78 Z" fill="#F6E4DE"/>
+  <path d="M40 66 C 56 54, 78 42, 104 34" fill="none" stroke="#DCE3F3" stroke-width="4" stroke-linecap="round"/>
+  <!-- the oyster, in the bottom shell -->
+  <path d="M22 80 C 28 71, 40 68, 58 66 C 76 62, 98 60, 114 66 C 124 70, 124 82, 114 86
+           C 100 92, 80 94, 60 93 C 42 93, 28 91, 22 85 Q 20 82 22 80 Z"
+        fill="#F8E2C6" stroke="#4A2E20" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M34 81 C 44 75, 62 73, 76 72 C 92 70, 104 72, 108 77 C 104 84, 88 87, 72 87 C 56 87, 40 86, 34 81 Z"
+        fill="#F29B6B"/>
+  <!-- pearl -->
+  <circle cx="72" cy="72" r="15" fill="#FFFDF8" stroke="#4A2E20" stroke-width="5"/>
+  <ellipse cx="66" cy="65" rx="3.6" ry="2.3" fill="#ECE5F2" transform="rotate(-30 66 65)"/>
+  <circle cx="66.5" cy="72.5" r="2.9" fill="#4A2E20"/>
+  <circle cx="77.5" cy="72.5" r="2.9" fill="#4A2E20"/>
+  <path d="M69.5 77 Q 72 79.6, 74.5 77" fill="none" stroke="#4A2E20" stroke-width="2.3" stroke-linecap="round"/>
+  <ellipse cx="62.5" cy="77.5" rx="3.1" ry="1.9" fill="#F6B4BE"/>
+  <ellipse cx="81.5" cy="77.5" rx="3.1" ry="1.9" fill="#F6B4BE"/>
+  <!-- bottom shell, below its front lip: rough and layered, curling up at the hinge to meet the lid -->
+  <path d="M22 85 C 28 91, 42 93, 60 93 C 80 94, 100 92, 114 86 C 120 83, 123 79, 121 75
+           Q 128 88 116 98 Q 108 108 92 106 Q 80 114 64 110 Q 48 114 38 106 Q 18 104 12 90
+           C 10 85, 10 80, 13 77 C 17 79, 19 82, 22 85 Z"
+        fill="#B08467" stroke="#4A2E20" stroke-width="7" stroke-linejoin="round"/>
+  <path d="M32 98 Q 44 104 56 101 Q 68 106 82 102 Q 96 104 108 95" fill="none" stroke="#86614A" stroke-width="3.5" stroke-linecap="round"/>
+</svg>

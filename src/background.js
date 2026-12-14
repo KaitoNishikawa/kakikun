@@ -1,5 +1,5 @@
-/* manapua service worker: AnkiConnect relay, subtitle fetch relay, and tab audio capture via an offscreen document. */
-/* global chrome, importScripts, manapuaLoadSettings */
+/* kakikun service worker: AnkiConnect relay, subtitle fetch relay, and tab audio capture via an offscreen document. */
+/* global chrome, importScripts, kakikunLoadSettings */
 importScripts('shared/settings.js');
 
 const SUPPORTED_URL = /^https:\/\/www\.(netflix|youtube)\.com\//;
@@ -28,7 +28,7 @@ function ensureAnkiPermission(settings) {
   if (!permissionPromise) {
     permissionPromise = ankiRaw('requestPermission', {}, settings).then((r) => {
       if (!r || r.permission !== 'granted') {
-        throw new Error('AnkiConnect refused Manapua. Accept the permission dialog in Anki, then retry.');
+        throw new Error('AnkiConnect refused Kakikun. Accept the permission dialog in Anki, then retry.');
       }
       return r;
     });
@@ -39,7 +39,7 @@ function ensureAnkiPermission(settings) {
 
 /** Invoke an AnkiConnect action with the user's settings. */
 async function anki(action, params) {
-  const settings = await manapuaLoadSettings();
+  const settings = await kakikunLoadSettings();
   await ensureAnkiPermission(settings);
   return ankiRaw(action, params, settings);
 }
@@ -79,18 +79,18 @@ async function armTab(tabId) {
   return { wasArmed: false };
 }
 
-// Right-click the toolbar icon -> "Manapua settings". On a fresh install (not an update or reload), also open
+// Right-click the toolbar icon -> "Kakikun settings". On a fresh install (not an update or reload), also open
 // the welcome page with the guide.
 chrome.runtime.onInstalled.addListener(({ reason }) => {
   chrome.contextMenus.removeAll(() => {
-    chrome.contextMenus.create({ id: 'manapua-settings', title: 'Manapua Settings', contexts: ['action'] });
+    chrome.contextMenus.create({ id: 'kakikun-settings', title: 'Kakikun Settings', contexts: ['action'] });
   });
   if (reason === chrome.runtime.OnInstalledReason.INSTALL) {
     chrome.tabs.create({ url: chrome.runtime.getURL('src/welcome.html') });
   }
 });
 chrome.contextMenus.onClicked.addListener((info) => {
-  if (info.menuItemId === 'manapua-settings') chrome.runtime.openOptionsPage();
+  if (info.menuItemId === 'kakikun-settings') chrome.runtime.openOptionsPage();
 });
 
 // Alt+K: open the mining popup on the page (and turn on tab audio capture on Netflix). Left-clicking the

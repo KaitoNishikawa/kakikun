@@ -1,4 +1,4 @@
-/* manapua content-script core: shared namespace and small helpers. All content scripts share this world's globals. */
+/* kakikun content-script core: shared namespace and small helpers. All content scripts share this world's globals. */
 /* global chrome */
 'use strict';
 
@@ -19,7 +19,7 @@ MP.bg = function bg(type, payload = {}) {
 (() => {
   let seq = 0;
   const pending = new Map();
-  document.addEventListener('manapua:page-response', (e) => {
+  document.addEventListener('kakikun:page-response', (e) => {
     let msg;
     try { msg = JSON.parse(e.detail); } catch (err) { return; }
     const p = pending.get(msg.id);
@@ -38,7 +38,7 @@ MP.bg = function bg(type, payload = {}) {
         reject(new Error(`Page call ${method} timed out`));
       }, timeoutMs);
       pending.set(id, { resolve, reject, timer });
-      document.dispatchEvent(new CustomEvent('manapua:page-request', {
+      document.dispatchEvent(new CustomEvent('kakikun:page-request', {
         detail: JSON.stringify({ id, method, args }),
       }));
     });

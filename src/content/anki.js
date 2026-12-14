@@ -1,8 +1,11 @@
 /* Anki side: detect notes Yomitan just added, and update their sentence/audio fields. */
-/* global MP, manapuaSetupError */
+/* global MP, kakikunSetupError */
 'use strict';
 
 MP.anki = {};
+
+/** A clip this extension added. Also matches `manapua_` files, from before the rename to Kakikun. */
+MP.anki.CLIP_TAG = /\[sound:(?:kakikun|manapua)_[^\]]*\]/;
 
 /** Invoke an AnkiConnect action through the service worker. */
 MP.anki.invoke = function invoke(action, params = {}) {
@@ -66,18 +69,18 @@ MP.anki.missingFields = function missingFields(info, settings) {
 };
 
 /**
- * Can an existing note (e.g. the last card added) take Manapua's sentence and clip?
+ * Can an existing note (e.g. the last card added) take Kakikun's sentence and clip?
  * Returns { error, warning }: error (a reason it can't be used) or null, and a warning or null when saving
- * would replace a sentence or Manapua clip that's already on it.
+ * would replace a sentence or Kakikun clip that's already on it.
  */
 MP.anki.checkExistingNote = function checkExistingNote(info, settings) {
-  const setupError = manapuaSetupError(settings);
+  const setupError = kakikunSetupError(settings);
   if (setupError) return { error: setupError, warning: null };
   const missing = MP.anki.missingFields(info, settings);
   if (missing.length) {
     const list = missing.map((f) => `"${f}"`).join(' or ');
     return {
-      error: `Its note type "${info.modelName}" has no ${list} field, so Manapua can't add to it. Make a new card, or check the field names in Settings.`,
+      error: `Its note type "${info.modelName}" has no ${list} field, so Kakikun can't add to it. Make a new card, or check the field names in Settings.`,
       warning: null,
     };
   }
@@ -85,7 +88,7 @@ MP.anki.checkExistingNote = function checkExistingNote(info, settings) {
   const text = (name) => new DOMParser().parseFromString(`<body>${info.fields[name].value}</body>`, 'text/html').body.textContent.trim();
   const had = [];
   if (settings.sentenceField && text(settings.sentenceField)) had.push('a sentence');
-  if (settings.audioField && /\[sound:manapua_[^\]]*\]/.test(info.fields[settings.audioField].value)) had.push('an audio clip from Manapua');
+  if (settings.audioField && MP.anki.CLIP_TAG.test(info.fields[settings.audioField].value)) had.push('an audio clip from Kakikun');
   return {
     error: null,
     warning: had.length ? `This card already has ${had.join(' and ')}. Saving will replace ${had.length > 1 ? 'them' : 'it'}.` : null,
@@ -97,18 +100,18 @@ MP.anki.checkExistingNote = function checkExistingNote(info, settings) {
  * Throws a helpful error if the configured field names don't exist on the note type.
  */
 MP.anki.computeFields = function computeFields(info, settings, sentence, filename) {
-  const setupError = manapuaSetupError(settings);
+  const setupError = kakikunSetupError(settings);
   if (setupError) throw new Error(setupError);
   const names = Object.keys(info.fields);
   for (const f of MP.anki.missingFields(info, settings)) {
-    throw new Error(`Field "${f}" isn't on note type "${info.modelName}". Fields: ${names.join(', ')}. Fix it in Manapua's options.`);
+    throw new Error(`Field "${f}" isn't on note type "${info.modelName}". Fields: ${names.join(', ')}. Fix it in Kakikun's options.`);
   }
   const fields = {};
   if (settings.sentenceField) fields[settings.sentenceField] = MP.escapeHtml(sentence);
   if (settings.audioField && filename) { // no filename = audio step skipped; leave the audio field alone
     const current = info.fields[settings.audioField].value;
-    // Swap out any earlier Manapua clip and add the new one; anything else in the field is kept.
-    const withoutOld = current.replace(/\[sound:manapua_[^\]]*\]/g, '');
+    // Swap out any earlier Kakikun clip and add the new one; anything else in the field is kept.
+    const withoutOld = current.replace(new RegExp(MP.anki.CLIP_TAG.source, 'g'), '');
     fields[settings.audioField] = `${withoutOld}[sound:${filename}]`;
   }
   const all = {};

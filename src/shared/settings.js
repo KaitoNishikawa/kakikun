@@ -2,11 +2,11 @@
 /* global chrome */
 
 /** Default settings. Any note type with the sentence and audio fields works; there is no note-type setting. */
-const MANAPUA_DEFAULTS = {
-  enabled: true, // the toolbar popup's On/Off switch: off hides everything Manapua adds to the page
+const KAKIKUN_DEFAULTS = {
+  enabled: true, // the toolbar popup's On/Off switch: off hides everything Kakikun adds to the page
   ankiUrl: 'http://127.0.0.1:8765',
   ankiApiKey: '',
-  // Blank on install: the user must fill these in (see MANAPUA_REQUIRED); mining stops with an error until then.
+  // Blank on install: the user must fill these in (see KAKIKUN_REQUIRED); mining stops with an error until then.
   watchDeck: '',
   sentenceField: '',
   audioField: '',
@@ -17,7 +17,7 @@ const MANAPUA_DEFAULTS = {
   subtitleLanguage: 'ja',
   preferClosedCaptions: false,
   overlayEnabled: true, // last 字 choice: the starting state for new tabs (each tab then keeps its own)
-  overlayBackground: true, // dark box behind Manapua's subtitles
+  overlayBackground: true, // dark box behind Kakikun's subtitles
   overlayBackgroundOpacity: 60, // percent
   overlayScale: 1,
   // YouTube Shorts' own subtitle look: the video is narrow, so no background box by default.
@@ -27,30 +27,30 @@ const MANAPUA_DEFAULTS = {
 };
 
 /** Settings that have no default and must be set before mining, with their names as the options page shows them. */
-const MANAPUA_REQUIRED = {
+const KAKIKUN_REQUIRED = {
   watchDeck: 'Deck to watch for new cards',
   sentenceField: 'Sentence field',
   audioField: 'Audio field',
 };
 
 /** Error message naming the required settings that are still blank, or '' when all are set. */
-function manapuaSetupError(settings) {
-  const missing = Object.keys(MANAPUA_REQUIRED)
+function kakikunSetupError(settings) {
+  const missing = Object.keys(KAKIKUN_REQUIRED)
     .filter((key) => !String(settings[key] || '').trim())
-    .map((key) => `"${MANAPUA_REQUIRED[key]}"`);
+    .map((key) => `"${KAKIKUN_REQUIRED[key]}"`);
   if (!missing.length) return '';
   const last = missing.pop();
   // "A", "A and B", "A, B, and C"
   const list = !missing.length ? last : `${missing.join(', ')}${missing.length > 1 ? ',' : ''} and ${last}`;
-  return `Manapua isn't set up yet. Fill in ${list} in Settings, then click Save.`;
+  return `Kakikun isn't set up yet. Fill in ${list} in Settings, then click Save.`;
 }
 
 /** Load settings from chrome.storage.sync, filling in defaults. */
-function manapuaLoadSettings() {
-  return chrome.storage.sync.get(MANAPUA_DEFAULTS);
+function kakikunLoadSettings() {
+  return chrome.storage.sync.get(KAKIKUN_DEFAULTS);
 }
 
 /** Save a partial settings object to chrome.storage.sync. */
-function manapuaSaveSettings(partial) {
+function kakikunSaveSettings(partial) {
   return chrome.storage.sync.set(partial);
 }

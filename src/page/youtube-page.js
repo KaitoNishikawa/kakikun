@@ -22,7 +22,7 @@
 
   const origFetch = window.fetch;
   /** fetch wrapper that copies timedtext responses. */
-  window.fetch = function manapuaFetch(input, init) {
+  window.fetch = function kakikunFetch(input, init) {
     const p = origFetch.apply(this, arguments);
     try {
       const url = typeof input === 'string' ? input : (input && input.url) || String(input);
@@ -36,18 +36,18 @@
   const origOpen = XMLHttpRequest.prototype.open;
   const origSend = XMLHttpRequest.prototype.send;
   /** XHR open wrapper that remembers the URL. */
-  XMLHttpRequest.prototype.open = function manapuaOpen(method, url) {
-    this.__manapuaUrl = String(url);
+  XMLHttpRequest.prototype.open = function kakikunOpen(method, url) {
+    this.__kakikunUrl = String(url);
     return origOpen.apply(this, arguments);
   };
   /** XHR send wrapper that copies timedtext responses. */
-  XMLHttpRequest.prototype.send = function manapuaSend() {
-    if (this.__manapuaUrl && this.__manapuaUrl.includes('/api/timedtext')) {
+  XMLHttpRequest.prototype.send = function kakikunSend() {
+    if (this.__kakikunUrl && this.__kakikunUrl.includes('/api/timedtext')) {
       this.addEventListener('load', () => {
         try {
           const t = (this.responseType === '' || this.responseType === 'text') ? this.responseText
             : (typeof this.response === 'string' ? this.response : JSON.stringify(this.response));
-          noteResponse(this.responseURL || this.__manapuaUrl, t);
+          noteResponse(this.responseURL || this.__kakikunUrl, t);
         } catch (e) { /* ignore */ }
       });
     }
@@ -128,7 +128,7 @@
     /**
      * Return the caption file text for a track. If YouTube hasn't downloaded it yet, briefly switch the player's
      * captions to that track so it does, then put the player's captions back exactly as the user had them
-     * (Manapua never leaves YouTube's own subtitles changed).
+     * (Kakikun never leaves YouTube's own subtitles changed).
      */
     async trackText({ id }) {
       const [lang, kind] = id.split('|');
@@ -177,11 +177,11 @@
     pause() { const p = player(); if (p) p.pauseVideo(); return true; },
   };
 
-  document.addEventListener('manapua:page-request', async (e) => {
+  document.addEventListener('kakikun:page-request', async (e) => {
     let req;
     try { req = JSON.parse(e.detail); } catch (err) { return; }
     /** Send the result of this request back to the isolated world. */
-    const reply = (payload) => document.dispatchEvent(new CustomEvent('manapua:page-response', {
+    const reply = (payload) => document.dispatchEvent(new CustomEvent('kakikun:page-response', {
       detail: JSON.stringify({ id: req.id, ...payload }),
     }));
     const fn = handlers[req.method];
