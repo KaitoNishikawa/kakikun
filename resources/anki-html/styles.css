@@ -5,7 +5,7 @@
   text-align: center;
   color: #e8e6e3;
   background-color: #1f2023;
-  padding: 28px 16px;
+  padding: 6px 16px 28px;
 }
 
 /* Target word */
@@ -13,7 +13,7 @@
   font-size: 56px;
   font-weight: 700;
   letter-spacing: 0.04em;
-  margin: 8px 0 6px;
+  margin: 0 0 6px;
 }
 .word rt {
   font-size: 0.38em;
