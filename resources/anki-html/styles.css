@@ -1,7 +1,106 @@
 .card {
- font-family: arial;
- font-size: 20px;
- text-align: center;
- color: #ffffff;
- background-color: #2d2d2d;
+  font-family: "BIZ UDGothic", "Hiragino Sans", "Yu Gothic", "Noto Sans JP", sans-serif;
+  font-size: 20px;
+  line-height: 1.5;
+  text-align: center;
+  color: #e8e6e3;
+  background-color: #1f2023;
+  padding: 28px 16px;
+}
+
+/* Target word */
+.word {
+  font-size: 56px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  margin: 8px 0 6px;
+}
+.word rt {
+  font-size: 0.38em;
+  font-weight: 400;
+  color: #9aa0a6;
+  letter-spacing: 0;
+}
+
+/* Audio buttons: rounded tiles */
+.replay-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  margin: 0 5px;
+  vertical-align: middle;
+  background: #2a2c30;
+  border: 1px solid #3c3f45;
+  border-radius: 12px;
+  transition: background 0.15s, transform 0.1s;
+}
+.replay-button:hover  { background: #34373c; border-color: #f2b45a; }
+.replay-button:active { transform: scale(0.92); }
+
+.replay-button svg { width: 30px; height: 30px; }
+.replay-button svg circle { fill: transparent; stroke: none; }
+.replay-button svg path { fill: #f2b45a; }
+
+/* Smaller tile next to the target word */
+.word .replay-button { width: 34px; height: 34px; border-radius: 9px; }
+.word .replay-button svg { width: 22px; height: 22px; }
+
+.audio { margin: 8px 0 4px; }
+
+/* Pitch accent graphs (works for one or many) */
+.pitch {
+  display: inline-block;
+  margin: 0 auto 18px;
+  padding: 10px 16px;
+  background: #26282c;
+  border: 1px solid #34373c;
+  border-radius: 10px;
+  font-size: 22px;
+}
+.pitch img, .pitch svg { max-width: 100%; height: auto; margin: 4px 6px; vertical-align: middle; }
+/* If your graphs draw black lines that vanish on the dark background, uncomment: */
+/* .pitch img, .pitch svg { filter: invert(0.9); } */
+
+/* Divider */
+hr#answer {
+  border: none;
+  height: 2px;
+  max-width: 600px;
+  margin: 26px auto;
+  background: linear-gradient(to right, transparent, #f2b45a 20%, #f2b45a 80%, transparent);
+  opacity: 0.8;
+}
+
+/* Meaning: English font first, Japanese falls back to BIZ UDGothic */
+.meaning {
+  font-family: "Segoe UI", -apple-system, "Helvetica Neue", Roboto, Arial,
+               "BIZ UDGothic", "Hiragino Sans", "Yu Gothic", "Noto Sans JP", sans-serif;
+  font-size: 26px;
+  line-height: 1.5;
+  color: #ffffff;
+  max-width: 600px;
+  margin: 0 auto;
+}
+
+/* Example sentence */
+.sentence {
+  font-size: 24px;
+  line-height: 1.75;
+  color: #cfd3d7;
+  max-width: 640px;
+  margin: 22px auto 0;
+  padding: 14px 20px;
+  background: #26282c;
+  border: 1px solid #34373c;
+  border-radius: 12px;
+}
+.sentence b, .sentence strong { color: #f2b45a; }
+
+/* Phones */
+@media (max-width: 480px) {
+  .word { font-size: 44px; }
+  .meaning { font-size: 22px; }
+  .sentence { font-size: 20px; padding: 12px 14px; }
 }
