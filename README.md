@@ -85,6 +85,7 @@ Every other field is left exactly as Yomitan made it. The deck and field names a
 ```
 manifest.json
 assets/                  logo (kakikun-icon.svg, a traced drawing) and the PNG icons rendered from it (icons/icon-16…128.png)
+assets/legacy/柿/ an unused persimmon (柿) logo draft and its icons (kakikun-icon-small.svg is its simplified 16 px cut), kept for reference
 assets/guide/            screenshots for the welcome page and this README (arrows and labels are drawn into the images)
 src/background.js        service worker: AnkiConnect relay, subtitle fetch, tab-capture plumbing
 src/offscreen.*          holds the tab audio stream, plays it through, records clips (MediaRecorder)

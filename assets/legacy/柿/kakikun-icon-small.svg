@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="16 24 168 168" width="16" height="16">
+  <!-- Simplified Kakikun persimmon for 16 px (toolbar / favicon): heavier outline, eyes only, fewer leaves. -->
+  <title>Kakikun</title>
+  <path d="M100 62C152 62 178 88 178 122C178 160 146 184 100 184C54 184 22 160 22 122C22 88 48 62 100 62Z" fill="#FF8A1F"/>
+  <path d="M28 136C38 166 68 180 100 180C138 180 166 164 174 134C158 160 132 170 100 170C68 170 42 160 28 136Z" fill="#DC6C02"/>
+  <path d="M100 62C152 62 178 88 178 122C178 160 146 184 100 184C54 184 22 160 22 122C22 88 48 62 100 62Z" fill="none" stroke="#3C3C3C" stroke-width="13"/>
+  <ellipse cx="74" cy="124" rx="10" ry="13" fill="#3C3C3C"/>
+  <ellipse cx="126" cy="124" rx="10" ry="13" fill="#3C3C3C"/>
+  <g fill="#58CC02" stroke="#3C3C3C" stroke-width="10" stroke-linejoin="round">
+    <path d="M100 66C86 46 58 44 40 56C54 76 84 78 100 66Z"/>
+    <path d="M100 66C114 46 142 44 160 56C146 76 116 78 100 66Z"/>
+  </g>
+  <path d="M100 64C100 52 104 42 112 34" fill="none" stroke="#3C3C3C" stroke-width="20" stroke-linecap="round"/>
+  <path d="M100 64C100 52 104 42 112 34" fill="none" stroke="#8B5A2B" stroke-width="8" stroke-linecap="round"/>
+</svg>

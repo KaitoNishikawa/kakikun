@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="10 18 180 180" width="512" height="512">
+  <!-- Kakikun logo: a persimmon (柿, kaki) with a face. Fruit #FF8A1F, shading #DC6C02, calyx #58CC02, ink #3C3C3C.
+       An unused draft: the extension kept the oyster (牡蠣) logo in assets/kakikun-icon.svg. -->
+  <title>Kakikun</title>
+  <path d="M100 60C152 60 176 86 176 120C176 158 144 180 100 180C56 180 24 158 24 120C24 86 48 60 100 60Z" fill="#FF8A1F"/>
+  <path d="M28 132C36 162 66 178 100 178C140 178 168 160 174 130C160 156 132 168 100 168C68 168 42 156 28 132Z" fill="#DC6C02"/>
+  <ellipse cx="60" cy="98" rx="18" ry="9" transform="rotate(-35 60 98)" fill="#FFFFFF" opacity="0.55"/>
+  <path d="M100 60C152 60 176 86 176 120C176 158 144 180 100 180C56 180 24 158 24 120C24 86 48 60 100 60Z" fill="none" stroke="#3C3C3C" stroke-width="6"/>
+  <ellipse cx="64" cy="140" rx="11" ry="6.5" fill="#FF4B4B" opacity="0.3"/>
+  <ellipse cx="136" cy="140" rx="11" ry="6.5" fill="#FF4B4B" opacity="0.3"/>
+  <ellipse cx="78" cy="124" rx="5.5" ry="7.5" fill="#3C3C3C"/>
+  <ellipse cx="122" cy="124" rx="5.5" ry="7.5" fill="#3C3C3C"/>
+  <circle cx="80" cy="121" r="2" fill="#FFFFFF"/>
+  <circle cx="124" cy="121" r="2" fill="#FFFFFF"/>
+  <path d="M91 139Q100 148 109 139" fill="none" stroke="#3C3C3C" stroke-width="4.5" stroke-linecap="round"/>
+  <g fill="#58CC02" stroke="#3C3C3C" stroke-width="5" stroke-linejoin="round">
+    <path d="M100 64C88 48 64 46 48 56C60 72 86 74 100 64Z"/>
+    <path d="M100 64C112 48 136 46 152 56C140 72 114 74 100 64Z"/>
+    <path d="M100 64C88 70 76 82 78 94C92 92 104 80 100 64Z"/>
+    <path d="M100 64C112 70 124 82 122 94C108 92 96 80 100 64Z"/>
+  </g>
+  <path d="M100 64C100 54 102 46 108 38" fill="none" stroke="#3C3C3C" stroke-width="12" stroke-linecap="round"/>
+  <path d="M100 64C100 54 102 46 108 38" fill="none" stroke="#8B5A2B" stroke-width="5" stroke-linecap="round"/>
+</svg>
