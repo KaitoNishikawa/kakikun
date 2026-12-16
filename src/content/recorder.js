@@ -14,13 +14,24 @@ async function mpWaitForSeek(adapter, target) {
   }, 15000, 50);
 }
 
+/** The error a cancelled recording rejects with (name 'AbortError'). */
+MP.recordCancelled = function recordCancelled() {
+  const err = new Error('Recording cancelled.');
+  err.name = 'AbortError';
+  return err;
+};
+
 /**
  * Record the media range [t0, t1] (seconds) with capture mode 'tab' or 'system' (see capture.js).
- * onProgress(fraction) is called while recording.
+ * onProgress(fraction) is called while recording. Aborting `signal` stops early: the capture is discarded, the
+ * video paused, and the promise rejects with an AbortError (MP.recordCancelled).
  * Returns { bytes, mimeType, mediaStart, mediaEnd, warnings, gain } where mediaStart is the video time at recording
  * time 0 and gain is the volume factor to apply after decoding (the player volume in 'element' mode, else 1).
  */
-MP.recordRange = async function recordRange(adapter, t0, t1, onProgress = () => {}, mode = 'tab') {
+MP.recordRange = async function recordRange(adapter, t0, t1, onProgress = () => {}, mode = 'tab', signal = null) {
+  const aborted = () => !!(signal && signal.aborted);
+  /** Throw if the recording was cancelled. */
+  const checkAbort = () => { if (aborted()) throw MP.recordCancelled(); };
   if (!(await MP.capture.isReady(mode))) {
     throw new Error(mode === 'system' ? 'System audio sharing isn\'t on. Click Record to share again.' : MP_NOT_ARMED);
   }
@@ -30,15 +41,18 @@ MP.recordRange = async function recordRange(adapter, t0, t1, onProgress = () => 
   const warnings = [];
   if (Math.abs(video.playbackRate - 1) > 0.01) warnings.push(`Playback speed is ${video.playbackRate}x, so the clip will be at that speed too.`);
 
+  checkAbort();
   await adapter.pause();
   let target = Math.max(0, t0 - 0.8);
   await adapter.seek(target);
   await mpWaitForSeek(adapter, target);
+  checkAbort();
   video = adapter.getVideo();
   if (video.currentTime > t0) {
     target = Math.max(0, t0 - 5);
     await adapter.seek(target);
     await mpWaitForSeek(adapter, target);
+    checkAbort();
   }
 
   let started = false;
@@ -50,10 +64,12 @@ MP.recordRange = async function recordRange(adapter, t0, t1, onProgress = () => 
   try {
     await adapter.play();
     const reached = await MP.waitUntil(() => {
+      if (aborted()) return true;
       const v = adapter.getVideo();
       if (v) report(v);
       return v && v.currentTime >= t0 - 0.02;
     }, 20000, 10);
+    checkAbort();
     if (!reached) throw new Error('Playback did not reach the start of the clip (buffering?). Try again.');
 
     const before = adapter.getVideo().currentTime;
@@ -63,6 +79,7 @@ MP.recordRange = async function recordRange(adapter, t0, t1, onProgress = () => 
     const gain = mode === 'element' ? adapter.getVideo().volume : 1;
     await MP.capture.start(mode);
     started = true;
+    checkAbort();
     const after = adapter.getVideo().currentTime;
     const mediaStart = (before + after) / 2;
 
@@ -71,12 +88,14 @@ MP.recordRange = async function recordRange(adapter, t0, t1, onProgress = () => 
     video = adapter.getVideo();
     video.addEventListener('waiting', onWaiting);
     const done = await MP.waitUntil(() => {
+      if (aborted()) return true;
       const v = adapter.getVideo();
       if (!v) return false;
       report(v);
       return v.currentTime >= t1 || v.ended;
     }, (t1 - t0) * 1000 + 30000, 30);
     video.removeEventListener('waiting', onWaiting);
+    checkAbort();
     const mediaEnd = adapter.getVideo().currentTime;
 
     const res = await MP.capture.stop(mode);
@@ -86,9 +105,8 @@ MP.recordRange = async function recordRange(adapter, t0, t1, onProgress = () => 
     if (stalls) warnings.push('The video buffered during recording, so the audio may have a gap.');
     return { bytes: res.bytes, mimeType: res.mimeType, mediaStart, mediaEnd, warnings, gain };
   } finally {
-    if (started) {
-      await MP.capture.cancel(mode).catch(() => {});
-      await adapter.pause().catch(() => {});
-    }
+    if (started) await MP.capture.cancel(mode).catch(() => {});
+    // Cancelling during the lead-in (before capture started) also leaves the video playing.
+    if (started || aborted()) await adapter.pause().catch(() => {});
   }
 };

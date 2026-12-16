@@ -313,9 +313,10 @@ MP.App = class App {
     if (this.root.parentElement !== host) host.append(this.root);
   }
 
-  /** Escape closes the dialog, or asks to close the popup. */
+  /** Escape closes the dialog, cancels a recording in progress, or asks to close the popup. */
   _onEscape() {
-    if (this.dialog) { this.dialog = null; this._renderDialog(); } else this.requestClose();
+    if (this.dialog) { this.dialog = null; this._renderDialog(); } else if (this.recording) this.cancelRecording();
+    else this.requestClose();
   }
 
   // ============================================================ Open / close
@@ -361,6 +362,7 @@ MP.App = class App {
     this.layer.classList.remove('mp-is-open');
     this.dialog = null;
     this._renderDialog();
+    this.cancelRecording(); // otherwise the clip would keep playing and recording behind the closed popup
     if (this.rec && this.rec.editor) this.rec.editor.stop();
     if (this.preview && this.preview.stop) this.preview.stop();
     if (window.CSS && CSS.highlights) CSS.highlights.delete('kakikun-sel');
@@ -1278,20 +1280,23 @@ MP.App = class App {
     const { t0, t1 } = this._ensureRange();
     const selKey = this._selKey();
     if (this.rec && this.rec.editor) this.rec.editor.stop();
-    this.recording = { progress: 0 };
+    const abort = new AbortController();
+    this.recording = { progress: 0, abort };
     this._render();
     const tl = this.timeline;
     if (tl) tl.locked = true;
     try {
       if (sharePromise) await sharePromise;
+      if (abort.signal.aborted) throw MP.recordCancelled();
       const r = await MP.recordRange(this.adapter, t0, t1, () => {
         // The red line on the timeline follows playback, including the unrecorded lead-in before the start
         // handle (playback starts early to warm up), so it's clear where the video is.
         const v = this.adapter.getVideo();
         if (this.recording && tl && v) tl.setPlayhead(v.currentTime);
-      }, mode);
+      }, mode, abort.signal);
       if (tl) { tl.locked = false; tl.setPlayhead(null); }
       const buffer = await MP.decodeAudio(r.bytes);
+      if (abort.signal.aborted) throw MP.recordCancelled(); // cancelled just as it finished
       if (MP.isSilent(buffer) && this._onSilentRecording(mode)) {
         this.recording = null;
         this._render();
@@ -1326,9 +1331,21 @@ MP.App = class App {
       if (tl) { tl.locked = false; tl.setPlayhead(null); }
       this.recording = null;
       this._render();
+      if (err.name === 'AbortError') {
+        // Any earlier clip is untouched; it's only replaced once a new recording finishes.
+        if (this.open) this.toast(this.rec ? 'Recording cancelled. Your previous clip is kept.' : 'Recording cancelled.');
+        return;
+      }
       this.toast(err.message, 'error');
       if (/capture is off/i.test(err.message)) { this.armed = false; this._render(); }
     }
+  }
+
+  /** Stop a recording in progress and throw it away (the video is paused; any earlier clip is kept). */
+  cancelRecording() {
+    if (!this.recording || this.recording.abort.signal.aborted) return;
+    this.recording.abort.abort();
+    this._render(); // shows "Cancelling…" until record() finishes cleaning up
   }
 
   /**
@@ -1454,7 +1471,8 @@ MP.App = class App {
     MP_STAGES.forEach((stage, i) => {
       const state = i < current ? 'done' : i === current ? 'current' : 'todo';
       if (i > 0) items.push(el('div', { className: `mp-stepper-line${i <= current ? ' mp-filled' : ''}` }));
-      items.push(el('div', { className: `mp-stepper-item mp-${state}` }, [
+      // mp-stage-*, not mp-done etc.: .mp-done is the "Card saved!" screen's class and would restyle this item.
+      items.push(el('div', { className: `mp-stepper-item mp-stage-${state}` }, [
         el('span', { className: 'mp-stepper-num', text: state === 'done' ? '✓' : String(i + 1) }),
         el('span', { className: 'mp-stepper-label', text: stage.label }),
       ]));
@@ -1687,7 +1705,13 @@ MP.App = class App {
     const blockedTab = mode === 'tab' && !this.armed;
     this.staleEl = null;
     if (this.recording) {
-      parts.push(el('div', { className: 'mp-rec-live', text: '● Recording… the video is playing the clip' }));
+      const cancelling = this.recording.abort.signal.aborted;
+      parts.push(el('div', { className: 'mp-rec-area' }, [
+        el('div', { className: 'mp-rec-live', text: '● Recording… the video is playing the clip' }),
+        this._btn(cancelling ? 'Cancelling…' : 'Cancel recording', 'white', () => this.cancelRecording(), {
+          disabled: cancelling, title: 'Stop and discard this recording (Esc)',
+        }),
+      ]));
       return parts;
     }
     parts.push(el('div', { className: 'mp-rec-area' }, [
